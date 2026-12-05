@@ -10532,6 +10532,37 @@ function mergeSettings(base, incoming) {
   });
   return out;
 }
+/* XP, লেভেল, ব্যাজ, চেস্ট, স্টিকার, ভুল-খাতা ইত্যাদি (days/learned/archiveTotals ছাড়া সব stats) ইমপোর্টে মার্জ করে */
+function ffMergeStatsExtra(base, inc, replace, idMap, decks) {
+  if (!base || !inc || typeof inc !== 'object' || Array.isArray(inc)) return;
+  var live = { }, SKIP = { days: 1, learned: 1, archiveTotals: 1, __proto__: 1, prototype: 1, constructor: 1 };
+  decks.forEach(function (d) { d.cards.forEach(function (c) { live[c.id] = 1; }); });
+  function cl(v) { return JSON.parse(JSON.stringify(v)); }
+  function mx(a, b) {
+    if (a === undefined) return cl(b);
+    if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
+    if (Array.isArray(a) && Array.isArray(b)) { var o = a.slice(); b.forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); return o; }
+    if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+      var r = Object.assign({ }, a);
+      Object.keys(b).forEach(function (k) { if (k !== '__proto__' && k !== 'constructor' && k !== 'prototype') r[k] = mx(r[k], b[k]); });
+      return r;
+    }
+    if (typeof a === 'string' && typeof b === 'string') return a >= b ? a : b;
+    return a;
+  }
+  var src = cl(inc);
+  if (src.miss && typeof src.miss === 'object') {
+    var nm = { };
+    Object.keys(src.miss).forEach(function (id) { var f = (idMap && idMap[id]) || id; if (live[f]) nm[f] = src.miss[id]; });
+    src.miss = nm;
+  }
+  Object.keys(src).forEach(function (k) { if (!SKIP[k]) base[k] = mx(base[k], src[k]); });
+  if (base.xp !== undefined && (!isFinite(base.xp) || base.xp < 0)) base.xp = 0;
+  if (base.xpDays && typeof base.xpDays === 'object') {
+    var ks = Object.keys(base.xpDays).sort();
+    if (ks.length > 60) ks.slice(0, ks.length - 60).forEach(function (x) { delete base.xpDays[x]; });
+  }
+}
 function fImp(m) {
   IM = m;
   if (m === 'replace' && !(Date.now() - (window.__ffImp || 0) < 12e4)) {
@@ -10585,6 +10616,9 @@ function fFile(inp) {
             note: typeof c.note === 'string' ? c.note : '',
             lv: Math.min(6, Math.max(0, parseInt(c.lv, 10) || 0)),
             due: Number(c.due) > 0 ? Number(c.due) : 0,
+            rp: Math.max(0, parseInt(c.rp, 10) || 0),
+            lp: Math.max(0, parseInt(c.lp, 10) || 0),
+            tags: Array.isArray(c.tags) ? c.tags.filter(function (t) { return typeof t === 'string' && t.trim(); }).map(function (t) { return t.trim().slice(0, 24); }).slice(0, 8) : [],
             _sourceId: typeof c.id === 'string' ? c.id : ''
           };
           cs.push(nc);
@@ -10670,6 +10704,7 @@ function fFile(inp) {
           nextSettings.flash.decks = Array.from(new Set(mapped));
         }
       }
+      if (IM !== 'replace' && incomingSettings && typeof incomingSettings.xp === 'number') nextSettings.xp = Math.max(Number(D.settings && D.settings.xp) || 0, incomingSettings.xp);
       var nextStats;
       if (IM === 'replace') {
         nextStats = { days: { }, learned: [], archiveTotals: { correct: 0, wrong: 0, learned: 0, added: 0 } };
@@ -10705,6 +10740,7 @@ function fFile(inp) {
           }) && nextStats.learned.indexOf(mapped) < 0) nextStats.learned.push(mapped);
         });
       }
+      ffMergeStatsExtra(nextStats, o.stats, IM === 'replace', finalCardIds, nextDecks);
       // Normalize imported statistics and retain only references to cards that exist.
       var cleanDays = { };
       Object.keys(nextStats.days || { }).forEach(function (k) {
@@ -10792,6 +10828,7 @@ function fFile(inp) {
       // Discard active quiz snapshots: imported deck/card IDs can differ from active session references.
       clearActiveAttempt();
       sv();
+      if (window.ffApplyAccent) ffApplyAccent();
       var extra = multi ? ffImportOthers(multi, IM) : 0;
       fcSettings({
         ok: 1,
@@ -16388,6 +16425,7 @@ updateFab();
         out = old;
         mergeInto(out, inc);
         mergeStats(out, sec.stats);
+        ffMergeStatsExtra(out.stats, sec.stats, false, { }, out.decks);
       } else {
         out = {
           decks: inc.length ? inc : [{ id: uid(), name: 'সাধারণ', cards: [] }],
@@ -17324,6 +17362,7 @@ updateFab();
     document.head.appendChild(e);
     setMeta(r.c);
   }
+  window.ffApplyAccent = applyAccent;
   function setMeta(c) { var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', c); }
   window.ffRewardsOn = function (L) {
     var got = REW.filter(function (r) { return r.lv === L; });
