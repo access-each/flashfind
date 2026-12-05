@@ -62,6 +62,7 @@
    20  Game rules sheet
    21  Language switcher (settings card)
    22  Bootstrap loader
+   23  v27 features (XP/badges, mistake notebook, weekly report, verb/article/dictation/time-attack games)
 ================================================================================
 -->
 <html lang="bn">
@@ -16221,6 +16222,366 @@ updateFab();
   if (typeof PG !== 'undefined' && PG === 'settings') window.mainSettings();
 })();
 </script>
+<script type="text/plain" data-ff data-module="v27-features">
+/* --------------------------------------------------------------------------
+ * MODULE 23 — v27: XP/level/badges, mistake notebook, weekly report,
+ * verb drill, article game, dictation, due-card time attack.
+ * Extends: recordAnswer, homePage, gamesPage. Data: D.stats.xp / miss / badges.
+ * ------------------------------------------------------------------------ */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.v27{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0;color:var(--ink)}'
+    + '.v27 h3{margin:0 0 8px;font-size:16px}.v27 small{color:var(--mut)}'
+    + '.v27-bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:6px 0}.v27-bar i{display:block;height:100%;background:var(--acc)}'
+    + '.v27-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.v27-row .btn{flex:1;margin:0;min-width:130px}'
+    + '.v27-bd{font-size:24px;filter:grayscale(1);opacity:.35}.v27-bd.on{filter:none;opacity:1}'
+    + '.v27-li{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}'
+    + '.v27-in{width:100%;box-sizing:border-box;padding:12px;font-size:18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}'
+    + '.v27-ex{margin-top:10px;padding:10px;border-radius:12px;background:var(--okbg);color:var(--ink);font-size:14px}.v27-ex.bad{background:var(--badbg)}';
+  document.head.appendChild(st);
+
+  /* ---------- data helpers ---------- */
+  function S() {
+    ensureStats();
+    var s = D.stats;
+    if (!s.miss || typeof s.miss !== 'object') s.miss = { };
+    if (typeof s.xp !== 'number') s.xp = 0;
+    if (!s.badges || typeof s.badges !== 'object') s.badges = { };
+    if (typeof s.cleared !== 'number') s.cleared = 0;
+    return s;
+  }
+  function allCards() {
+    var a = [];
+    D.decks.forEach(function (d) { d.cards.forEach(function (c) { c._d = d.name; a.push(c); }); });
+    return a;
+  }
+  function byId(id) { return allCards().filter(function (c) { return c.id === id; })[0]; }
+  function tot(v) { return v ? (v.correct || 0) + (v.wrong || 0) : 0; }
+  function streakN() {
+    var n = 0, d = new Date();
+    for (var i = 0; i < 4000; i++) {
+      if (tot(S().days[dayKey(d)]) > 0) { n++; d.setDate(d.getDate() - 1); }
+      else if (i === 0) d.setDate(d.getDate() - 1);
+      else break;
+    }
+    return n;
+  }
+  var LV = [0, 100, 250, 500, 900, 1400, 2000, 3000, 4500, 6500, 9000, 13000];
+  function lvl(x) { var l = 0; while (l < LV.length - 1 && x >= LV[l + 1]) l++; return l; }
+  function goal() { return (D.settings && D.settings.dailyGoal) || 20; }
+  var BD = [
+    ['first', '🌱', 'প্রথম ১০০ সঠিক', function (s) { return allCorrect() >= 100; }],
+    ['k1', '📚', '১,০০০ সঠিক', function (s) { return allCorrect() >= 1000; }],
+    ['st7', '🔥', '৭ দিন টানা', function (s) { return streakN() >= 7; }],
+    ['st30', '🏆', '৩০ দিন টানা', function (s) { return streakN() >= 30; }],
+    ['w100', '🧠', '১০০ শব্দ আয়ত্ত', function (s) { return s.learned.length >= 100; }],
+    ['fix', '📓', '২০ ভুল শুধরানো', function (s) { return s.cleared >= 20; }],
+    ['goal', '🎯', 'আজকের লক্ষ্য পূরণ', function (s) { return tot(s.days[dayKey()]) >= goal(); }]
+  ];
+  function allCorrect() {
+    var n = 0, d = S().days;
+    Object.keys(d).forEach(function (k) { n += d[k].correct || 0; });
+    return n;
+  }
+  function checkBadges() {
+    var s = S();
+    BD.forEach(function (b) {
+      if (!s.badges[b[0]] && b[3](s)) {
+        s.badges[b[0]] = dayKey();
+        if (window.ffToast) ffToast('🏅 নতুন ব্যাজ: ' + b[2]);
+      }
+    });
+  }
+
+  /* ---------- hook: every answer feeds XP + mistake notebook ---------- */
+  var _ra = window.recordAnswer;
+  window.recordAnswer = function (kind, ok, card, isNew) {
+    _ra.apply(this, arguments);
+    try {
+      var s = S(), before = lvl(s.xp);
+      s.xp += ok ? 10 : 2;
+      if (card && card.id) {
+        var m = s.miss[card.id];
+        if (!ok) s.miss[card.id] = { n: (m ? m.n : 0) + 1, ok: 0 };
+        else if (m && ++m.ok >= 3) { delete s.miss[card.id]; s.cleared++; }
+      }
+      if (lvl(s.xp) > before && window.ffToast) ffToast('⬆️ লেভেল ' + bn(lvl(s.xp) + 1) + ' হলো!');
+      checkBadges();
+    } catch (e) { console.warn('v27 hook', e); }
+  };
+
+  /* ---------- home card ---------- */
+  var _hp = window.homePage;
+  window.homePage = function () {
+    _hp.apply(this, arguments);
+    try {
+      var s = S(), l = lvl(s.xp), lo = LV[l], hi = LV[l + 1] || lo + 1000,
+        pc = Math.min(100, Math.round((s.xp - lo) / (hi - lo) * 100)),
+        td = tot(s.days[dayKey()]), g = goal(), gp = Math.min(100, Math.round(td / g * 100)),
+        mc = Object.keys(s.miss).length, el = document.createElement('div');
+      el.className = 'v27'; el.id = 'v27home';
+      el.innerHTML = '<h3>🏅 লেভেল ' + bn(l + 1) + ' · ' + bn(s.xp) + ' XP · 🔥 ' + bn(streakN()) + ' দিন</h3>'
+        + '<div class="v27-bar"><i style="width:' + pc + '%"></i></div>'
+        + '<small>আজকের লক্ষ্য: ' + bn(Math.min(td, g)) + '/' + bn(g) + (td >= g ? ' ✅' : '') + '</small>'
+        + '<div class="v27-bar"><i style="width:' + gp + '%"></i></div>'
+        + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">' + BD.map(function (b) {
+          return '<span class="v27-bd' + (s.badges[b[0]] ? ' on' : '') + '" title="' + b[2] + '">' + b[1] + '</span>';
+        }).join('') + '</div>'
+        + '<div class="v27-row"><button class="btn" onclick="mbPage()">📓 ভুল-খাতা (' + bn(mc) + ')</button>'
+        + '<button class="btn alt" onclick="wkPage()">📊 সাপ্তাহিক রিপোর্ট</button></div>';
+      app.insertBefore(el, app.children[1] || null);
+    } catch (e) { console.warn('v27 home', e); }
+  };
+
+  /* ---------- mistake notebook ---------- */
+  var MB = null;
+  window.mbPage = function () {
+    var s = S(), rows = Object.keys(s.miss).map(function (id) { return [byId(id), s.miss[id]]; })
+      .filter(function (r) { return r[0]; }).sort(function (a, b) { return b[1].n - a[1].n; });
+    app.innerHTML = '<div class="v27"><h3>📓 ভুল-খাতা</h3><small>যে কার্ডে ভুল হয়েছে — পরপর ৩ বার ঠিক হলে খাতা থেকে বাদ যাবে।</small>'
+      + (rows.length ? rows.map(function (r) {
+        return '<div class="v27-li"><span><b>' + esc(r[0].it) + '</b><br><small>' + esc(r[0].bn) + '</small></span><span>❌ ' + bn(r[1].n) + '</span></div>';
+      }).join('') : '<p>🎉 কোনো ভুল জমা নেই!</p>')
+      + '<div class="v27-row">' + (rows.length ? '<button class="btn" onclick="mbStart()">▶ রিভিউ শুরু</button>' : '')
+      + '<button class="btn alt" onclick="homePage()">‹ হোম</button></div></div>';
+    window.scrollTo(0, 0);
+  };
+  window.mbStart = function () {
+    var s = S(), q = Object.keys(s.miss).map(byId).filter(Boolean);
+    if (!q.length) return mbPage();
+    MB = { q: shuf(q), i: 0, ok: 0 };
+    mbShow(false);
+  };
+  function mbShow(rev) {
+    var c = MB.q[MB.i];
+    app.innerHTML = '<div class="v27"><small>' + bn(MB.i + 1) + '/' + bn(MB.q.length) + '</small><h2 style="margin:8px 0">' + esc(c.it) + '</h2>'
+      + '<button class="btn alt" onclick="speak(MB_IT())">🔊</button>'
+      + (rev ? '<p style="font-size:20px">' + esc(c.bn) + '</p><div class="v27-row"><button class="btn" onclick="mbAns(true)">✓ জানতাম</button><button class="btn alt" onclick="mbAns(false)">✗ ভুলে গেছি</button></div>'
+        : '<div class="v27-row"><button class="btn" onclick="mbRev()">অর্থ দেখাও</button></div>')
+      + '<div class="v27-row"><button class="btn alt" onclick="mbPage()">✕ বন্ধ</button></div></div>';
+  }
+  window.MB_IT = function () { return MB.q[MB.i].it; };
+  window.mbRev = function () { mbShow(true); };
+  window.mbAns = function (ok) {
+    recordAnswer('flash', ok, MB.q[MB.i]);
+    if (ok) MB.ok++;
+    if (++MB.i >= MB.q.length) { sv(); ffToast('রিভিউ শেষ: ' + bn(MB.ok) + '/' + bn(MB.q.length)); return mbPage(); }
+    mbShow(false);
+  };
+
+  /* ---------- weekly report ---------- */
+  window.wkPage = function () {
+    var s = S(), days = [], i, d, k, v, c = 0, w = 0, act = 0, best = null;
+    for (i = 6; i >= 0; i--) {
+      d = new Date(); d.setDate(d.getDate() - i); k = dayKey(d); v = s.days[k] || { };
+      days.push([dayLabel(k), v.correct || 0, v.wrong || 0]);
+      c += v.correct || 0; w += v.wrong || 0; if (tot(v)) act++;
+      if (!best || tot(v) > best[1]) best = [dayLabel(k), tot(v)];
+    }
+    var mx = Math.max.apply(null, days.map(function (x) { return x[1] + x[2]; }).concat([1])), dm = { };
+    Object.keys(s.miss).forEach(function (id) { var cd = byId(id); if (cd) dm[cd._d] = (dm[cd._d] || 0) + s.miss[id].n; });
+    var weak = Object.keys(dm).sort(function (a, b) { return dm[b] - dm[a]; }).slice(0, 3);
+    app.innerHTML = '<div class="v27"><h3>📊 গত ৭ দিন</h3>'
+      + '<p>সক্রিয় দিন: <b>' + bn(act) + '/৭</b> · সঠিক: <b>' + bn(c) + '</b> · ভুল: <b>' + bn(w) + '</b>'
+      + (c + w ? ' · নির্ভুলতা: <b>' + bn(Math.round(c / (c + w) * 100)) + '%</b>' : '') + '</p>'
+      + days.map(function (x) {
+        return '<div style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="width:52px">' + x[0] + '</span>'
+          + '<div class="v27-bar" style="flex:1"><i style="width:' + Math.round((x[1] + x[2]) / mx * 100) + '%"></i></div><span>' + bn(x[1] + x[2]) + '</span></div>';
+      }).join('')
+      + (best && best[1] ? '<p>🏅 সেরা দিন: ' + best[0] + ' (' + bn(best[1]) + ' উত্তর)</p>' : '')
+      + (weak.length ? '<p>⚠️ দুর্বল ডেক: ' + weak.map(esc).join(', ') + '</p>' : '')
+      + '<div class="v27-row"><button class="btn" onclick="homePage()">‹ হোম</button></div></div>';
+    window.scrollTo(0, 0);
+  };
+
+  /* ---------- game engine (multiple choice) ---------- */
+  var G = null;
+  function gshell(t, sub, body) {
+    app.innerHTML = '<div id="gm-root"><div class="gm-top"><button class="gm-x" onclick="gamesBack()" aria-label="বন্ধ">✕</button><div><h1>'
+      + t + '</h1><p>' + sub + '</p></div></div>' + body + '</div>';
+    window.scrollTo(0, 0);
+  }
+  function best(key, sc) {
+    D.settings = D.settings || { }; var b = D.settings.gameBest = D.settings.gameBest || { };
+    if (sc > (b[key] || 0)) b[key] = sc;
+  }
+  function run(cfg) {
+    rxStop();
+    G = { c: cfg, ok: 0, n: 0, t: cfg.time || 0, lock: false };
+    nextQ();
+    if (cfg.time) window.__gmT = setInterval(function () {
+      if (!G || !document.getElementById('gm-root')) return rxStop();
+      G.t--;
+      var e = document.getElementById('ff-t'); if (e) e.textContent = bn(Math.max(0, G.t));
+      if (G.t <= 0) endG();
+    }, 1000);
+  }
+  function nextQ() {
+    var q = G.c.gen(); if (!q) return endG();
+    G.q = q; G.lock = false;
+    gshell(G.c.title, G.c.sub, '<div class="gm-hud">' + (G.c.time ? '<span>⏱ <b id="ff-t">' + bn(G.t) + '</b></span>' : '')
+      + '<span>⭐ <b>' + bn(G.ok) + '</b>/' + bn(G.n) + '</span></div><div class="card gm-q"><small>' + q.hint + '</small><div class="gm-word">'
+      + esc(q.q) + '</div></div><div class="gm-opts">' + q.o.map(function (v, i) {
+        return '<button class="gm-opt" onclick="ffPick(' + i + ')">' + esc(v) + '</button>';
+      }).join('') + '</div><div id="ff-ex"></div>');
+  }
+  window.ffPick = function (i) {
+    if (!G || G.lock) return; G.lock = true;
+    var q = G.q, ok = q.o[i] === q.a, bs = document.querySelectorAll('.gm-opt');
+    G.n++; if (ok) G.ok++;
+    recordAnswer('flash', ok, q.c || null);
+    [].forEach.call(bs, function (b, j) {
+      if (q.o[j] === q.a) b.style.background = 'var(--okbg)';
+      else if (j === i) b.style.background = 'var(--badbg)';
+    });
+    if (q.ex) document.getElementById('ff-ex').innerHTML = '<div class="v27-ex' + (ok ? '' : ' bad') + '">' + (ok ? '✓ ' : '✗ ') + esc(q.ex) + '</div>';
+    if (q.say) speak(q.say);
+    if (G.c.rounds && G.n >= G.c.rounds) return setTimeout(endG, 1100);
+    setTimeout(function () { if (G && document.getElementById('gm-root')) nextQ(); }, q.ex ? 1700 : 800);
+  };
+  function endG() {
+    if (!G) return; var g = G; G = null; rxStop(); best(g.c.key, g.ok); sv(); checkBadges();
+    app.innerHTML = rxResult({ score: g.ok, total: g.n, x: { ico: '🏅', val: bn(S().xp), lab: 'মোট XP' } })
+      + '<div class="number-result-actions"><button class="btn" onclick="' + g.c.again + '()">আবার খেলো</button>'
+      + '<button class="btn alt" style="margin:0" onclick="gamesPage()">গেম পেইজ</button></div>';
+    window.scrollTo(0, 0);
+  }
+  function need(n) {
+    if (allCards().length < n) { ffToast('কমপক্ষে ' + bn(n) + 'টি কার্ড লাগবে'); return false; }
+    return true;
+  }
+
+  /* ---------- Verb drill ---------- */
+  var PR = ['io', 'tu', 'lui/lei', 'noi', 'voi', 'loro'];
+  var VB = {
+    essere: ['sono', 'sei', 'è', 'siamo', 'siete', 'sono', 'stato', 1, 'হওয়া'],
+    avere: ['ho', 'hai', 'ha', 'abbiamo', 'avete', 'hanno', 'avuto', 0, 'থাকা/আছে'],
+    andare: ['vado', 'vai', 'va', 'andiamo', 'andate', 'vanno', 'andato', 1, 'যাওয়া'],
+    fare: ['faccio', 'fai', 'fa', 'facciamo', 'fate', 'fanno', 'fatto', 0, 'করা'],
+    volere: ['voglio', 'vuoi', 'vuole', 'vogliamo', 'volete', 'vogliono', 'voluto', 0, 'চাওয়া'],
+    potere: ['posso', 'puoi', 'può', 'possiamo', 'potete', 'possono', 'potuto', 0, 'পারা'],
+    dovere: ['devo', 'devi', 'deve', 'dobbiamo', 'dovete', 'devono', 'dovuto', 0, 'হবে/উচিত'],
+    stare: ['sto', 'stai', 'sta', 'stiamo', 'state', 'stanno', 'stato', 1, 'থাকা/থাকছি'],
+    venire: ['vengo', 'vieni', 'viene', 'veniamo', 'venite', 'vengono', 'venuto', 1, 'আসা'],
+    dire: ['dico', 'dici', 'dice', 'diciamo', 'dite', 'dicono', 'detto', 0, 'বলা']
+  };
+  var AUX = { 0: VB.avere, 1: VB.essere };
+  function pick(a) { return a[rnd(0, a.length - 1)]; }
+  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+  function mk(q, a, wrong, hint, ex, extra) {
+    wrong = uniq(wrong).filter(function (x) { return x !== a; });
+    var o = shuf(shuf(wrong).slice(0, 3).concat([a]));
+    var r = { q: q, a: a, o: o, hint: hint, ex: ex }; for (var k in extra) r[k] = extra[k];
+    return r;
+  }
+  function pp(v, p) {
+    var f = VB[v], part = f[6], aux = AUX[f[7]][p];
+    if (f[7] && p >= 3) part = part.replace(/o$/, 'i');
+    return aux + ' ' + part;
+  }
+  window.ffVerb = function () {
+    run({
+      key: 'verb', title: '🔁 ক্রিয়ার রূপ', sub: 'সঠিক রূপটি বাছাই করো', rounds: 12, again: 'ffVerb',
+      gen: function () {
+        var v = pick(Object.keys(VB)), p = rnd(0, 5), f = VB[v];
+        if (Math.random() < .6) {
+          return mk(PR[p] + ' ___', f[p], f.slice(0, 6), v + ' (' + f[8] + ') — বর্তমান কাল',
+            v + ': ' + f.slice(0, 6).join(', '), { say: PR[p] + ' ' + f[p] });
+        }
+        var a = pp(v, p), w = [];
+        for (var i = 0; i < 6; i++) if (i !== p) w.push(pp(v, i));
+        w.push(AUX[1 - f[7]][p] + ' ' + f[6]);
+        return mk(PR[p] + ' ___', a, w, v + ' (' + f[8] + ') — passato prossimo', 'passato prossimo: ' + a);
+      }
+    });
+  };
+
+  /* ---------- Article game ---------- */
+  var NN = [['il', 'libro', 'বই'], ['il', 'ragazzo', 'ছেলে'], ['il', 'pane', 'রুটি'], ['il', 'tavolo', 'টেবিল'], ['il', 'gatto', 'বিড়াল'],
+    ['lo', 'zaino', 'ব্যাগ'], ['lo', 'studente', 'ছাত্র'], ['lo', 'zio', 'চাচা/মামা'], ['lo', 'sport', 'খেলাধুলা'],
+    ['la', 'casa', 'বাড়ি'], ['la', 'mela', 'আপেল'], ['la', 'scuola', 'স্কুল'], ['la', 'finestra', 'জানালা'], ['la', 'strada', 'রাস্তা'],
+    ["l'", 'amico', 'বন্ধু'], ["l'", 'acqua', 'পানি'], ["l'", 'uomo', 'পুরুষ'], ["l'", 'albero', 'গাছ'], ["l'", 'ora', 'ঘণ্টা']];
+  window.ffArt = function () {
+    run({
+      key: 'art', title: '🏷️ আর্টিকল ও লিঙ্গ', sub: 'il / lo / la / l\' — কোনটি বসবে?', rounds: 12, again: 'ffArt',
+      gen: function () {
+        var n = pick(NN), sp = n[0] === "l'" ? '' : ' ';
+        return mk('___' + sp + n[1], n[0], ['il', 'lo', 'la', "l'"], n[2], n[0] + sp + n[1], { say: n[0] + ' ' + n[1] });
+      }
+    });
+  };
+
+  /* ---------- Time attack (due cards) ---------- */
+  window.ffAttack = function () {
+    if (!need(4)) return;
+    var all = allCards(), now = Date.now(), due = all.filter(function (c) { return !c.due || c.due <= now; });
+    if (due.length < 4) due = all;
+    run({
+      key: 'attack', title: '⏱ টাইম অ্যাটাক রিভিউ', sub: '৬০ সেকেন্ডে due কার্ডগুলো সারো', time: 60, again: 'ffAttack',
+      gen: function () {
+        var c = pick(due), toIt = Math.random() < .5, a = toIt ? 'it' : 'bn', q = toIt ? 'bn' : 'it',
+          w = all.filter(function (x) { return x[a] !== c[a]; }).map(function (x) { return x[a]; });
+        return mk(c[q], c[a], w, toIt ? 'ইতালিয়ান কী?' : 'বাংলা কী?', '', { c: c });
+      }
+    });
+  };
+
+  /* ---------- Dictation ---------- */
+  var DT = null;
+  window.ffDict = function () {
+    if (!need(1)) return;
+    DT = { q: shuf(allCards()).slice(0, 10), i: 0, ok: 0 };
+    dtShow();
+  };
+  function dtShow(res) {
+    var c = DT.q[DT.i];
+    gshell('✍️ ডিক্টেশন', 'শুনে ইতালিয়ান লেখো · ' + bn(DT.i + 1) + '/' + bn(DT.q.length),
+      '<div class="card gm-q"><small>অর্থ: ' + esc(c.bn) + '</small><button class="btn" onclick="dtSay()">🔊 শুনো</button></div>'
+      + '<input id="dt-in" class="v27-in" autocomplete="off" autocapitalize="off" placeholder="এখানে লেখো" onkeydown="if(event.key===\'Enter\')dtCheck()">'
+      + '<div class="v27-row"><button class="btn" onclick="dtCheck()">যাচাই</button><button class="btn alt" onclick="dtSkip()">দেখাও</button></div><div id="ff-ex"></div>');
+    setTimeout(dtSay, 250);
+  }
+  window.dtSay = function () { speak(DT.q[DT.i].it); };
+  function dtNext(ok, msg) {
+    var c = DT.q[DT.i]; recordAnswer('flash', ok, c); if (ok) DT.ok++;
+    document.getElementById('ff-ex').innerHTML = '<div class="v27-ex' + (ok ? '' : ' bad') + '">' + (ok ? '✓ ' : '✗ ') + esc(msg) + '</div>';
+    setTimeout(function () {
+      if (!document.getElementById('dt-in')) return;
+      if (++DT.i >= DT.q.length) {
+        best('dict', DT.ok); sv(); checkBadges();
+        app.innerHTML = rxResult({ score: DT.ok, total: DT.q.length, x: { ico: '🏅', val: bn(S().xp), lab: 'মোট XP' } })
+          + '<div class="number-result-actions"><button class="btn" onclick="ffDict()">আবার খেলো</button><button class="btn alt" style="margin:0" onclick="gamesPage()">গেম পেইজ</button></div>';
+      } else dtShow();
+    }, 1400);
+  }
+  window.dtCheck = function () {
+    var c = DT.q[DT.i], v = document.getElementById('dt-in').value;
+    if (!v.trim()) return;
+    var ok = dkey(v) === dkey(c.it) || norm(v) === norm(c.it);
+    dtNext(ok, ok && dkey(v) !== dkey(c.it) ? 'প্রায় ঠিক — সঠিক বানান: ' + c.it : c.it);
+  };
+  window.dtSkip = function () { dtNext(false, DT.q[DT.i].it); };
+
+  /* ---------- games page tiles ---------- */
+  var _gp = window.gamesPage;
+  window.gamesPage = function () {
+    _gp.apply(this, arguments);
+    var g = document.getElementById('gmGrid'); if (!g) return;
+    var b = (D.settings && D.settings.gameBest) || { }, n = allCards().length;
+    [['verb', '🔁', 'ক্রিয়ার রূপ', 'বর্তমান ও passato prossimo', 'ffVerb', 0],
+     ['art', '🏷️', 'আর্টিকল ও লিঙ্গ', 'il / lo / la / l\'', 'ffArt', 0],
+     ['dict', '✍️', 'ডিক্টেশন', 'শুনে ইতালিয়ান টাইপ করো', 'ffDict', 1],
+     ['attack', '⏱', 'টাইম অ্যাটাক রিভিউ', 'due কার্ড ৬০ সেকেন্ডে', 'ffAttack', 4]].forEach(function (x) {
+      var off = n < x[5];
+      g.insertAdjacentHTML('beforeend', '<button type="button" class="gm-tile' + (off ? ' gm-off' : '') + '" data-g="' + x[0] + '" onclick="' + x[4]
+        + '()"><span>' + x[1] + '</span><b>' + x[2] + '</b><em>' + (b[x[0]] ? 'সেরা: ' + bn(b[x[0]]) : x[3]) + '</em></button>');
+    });
+  };
+  if (typeof PG !== 'undefined' && PG === 'games') window.gamesPage();
+  else if (typeof PG !== 'undefined' && PG === 'home') window.homePage();
+})();
+</script>
+
 <script>
 /* --------------------------------------------------------------------------
  * MODULE 22 — Bootstrap loader
