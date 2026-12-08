@@ -8403,6 +8403,16 @@ function dayLabel(k) {
   var a = k.split('-');
   return new Date(+a[0], +a[1] - 1, +a[2]).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' });
 }
+var XP_PER_LEVEL = 500, XP_DAY_MAX = 50;
+function ffXpConvert(s) {
+  if (!s || typeof s !== 'object' || s.xpv === 2) return;
+  if (typeof s.xp === 'number' && s.xp > 0 && isFinite(s.xp)) {
+    var old = function (l) { return l <= 0 ? 0 : Math.round((400 * l + 80 * Math.pow(l, 2.2)) / 10) * 10; }, l = 0;
+    while (s.xp >= old(l + 1)) l++;
+    s.xp = Math.floor((l + (s.xp - old(l)) / (old(l + 1) - old(l))) * XP_PER_LEVEL);
+  }
+  s.xpv = 2;
+}
 function ensureStats() {
   if (!D.stats || typeof D.stats !== 'object') D.stats = { days: { }, learned: [] };
   if (!D.stats.days) D.stats.days = { };
@@ -9182,9 +9192,9 @@ function fcHome(err) {
     + '</div><div class="hint">জানলে লেভেল +১, না জানলে −১। লেভেল বদলে নির্বাচনের বাইরে গেলে কার্ডটি এই সেশন থেকে সরে যায়।</div><div style="display:flex;justify-content:flex-end;margin-top:8px">'
     + chip(FS.lv.length === 7 && [0, 1, 2, 3, 4, 5, 6].every(function (l) { return FS.lv.indexOf(l) >= 0; }), 'সব লেভেল', 'fAllL()')
     + '</div></div>'
-    + '<div class="card"><h2>প্রশ্নের সংখ্যা</h2><label><input id="fct" type="number" inputmode="numeric" min="0" placeholder="∞ সীমাহীন" value="'
+    + '<div class="card"><h2>প্রশ্নের সংখ্যা</h2><label><input id="fct" type="number" inputmode="numeric" min="0" placeholder="সব কার্ড" value="'
     + (FS.count || '')
-    + '"></label><div class="hint" style="margin-top:8px">ডিফল্ট ১৫টি · ফাঁকা রাখলে সীমাহীন</div></div>'
+    + '"></label><div class="hint" style="margin-top:8px">ডিফল্ট ১৫টি · ফাঁকা রাখলে সব কার্ড একবার করে</div></div>'
     + '<div class="card"><div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0">প্র্যাকটিসের ধরন</h2>'
     + chip(modePickerOpen, 'ধরন বেছে নাও ' + (modePickerOpen ? '▲' : '▼'), 'fToggleModePicker()')
     + '</div><div class="hint" style="margin-top:9px">'
@@ -9196,9 +9206,65 @@ function fcHome(err) {
       + FM.map(function (m) { return chip(FS.modes.indexOf(m[0]) >= 0, m[1], 'fTogM(\'' + m[0] + '\')'); }).join('')
       + chip(FS.modes.length === FM.length, 'সব বেছে নাও', 'fAllM()')
       + '</div><button class="btn" style="margin-top:16px" onclick="fCloseModePicker()">সম্পন্ন</button></div></div>' : '')
+    + mcDeckSection()
     + '<button class="btn" onclick="fStart()">শুরু করো</button><p class="err">' + (err || '')
     + '</p>' + picker;
   if (flashSearchQuery && !PRACTICE_DECK_SCOPE) renderFlashSearch();
+}
+var mcPickerOpen = false;
+function mcPicked() {
+  return (FS.mcDecks || []).filter(function (id) { return !!deckOf(id); });
+}
+function mcDecks() {
+  var ids = mcPicked();
+  return ids.length ? ids.map(deckOf) : D.decks;
+}
+function mcDeckSection() {
+  if (FS.modes.length && FS.modes.indexOf('mc') < 0) return '';
+  var ids = mcPicked(), custom = mcPickerOpen || ids.length > 0,
+    total = mcDecks().reduce(function (n, d) { return n + d.cards.length; }, 0);
+  function seg(on, label, fn) {
+    return '<button type="button" aria-pressed="' + on + '" onclick="' + fn + '">' + label + '</button>';
+  }
+  return '<div class="card mcx"><div class="mcx-head"><span class="mcx-ico" aria-hidden="true"><i></i><i class="on"></i><i></i><i></i></span>'
+    + '<div><h2>বহুনির্বাচনির অপশন</h2><small>ভুল উত্তরগুলো কোন ডেক থেকে আসবে</small></div></div>'
+    + '<div class="mcx-seg">' + seg(!custom, 'সব ডেক', 'mcAll()') + seg(custom, 'বাছাই করা ডেক', 'mcCustom()') + '</div>'
+    + (custom ? '<div class="mcx-list" id="mcxList">' + D.decks.map(function (d) {
+      return '<button type="button" class="mcx-row" aria-pressed="' + (ids.indexOf(d.id) >= 0) + '" onclick="mcPick(\'' + d.id + '\')">'
+        + '<span class="mcx-check" aria-hidden="true">✓</span><span class="mcx-name">' + esc(d.name) + '</span><small>' + bn(d.cards.length) + ' কার্ড</small></button>';
+    }).join('') + '</div>' : '')
+    + '<div class="mcx-foot' + (total < 4 ? ' warn' : '') + '">'
+    + (total < 4 ? '⚠️ ৪টি অপশনের জন্য আরও কার্ড দরকার'
+      : (ids.length ? bn(ids.length) + 'টি ডেক' : (custom ? 'কোনো ডেক বাছোনি, তাই সব ডেক' : 'সব ডেক')) + ' থেকে ' + bn(total) + 'টি কার্ড')
+    + '</div></div>';
+}
+function mcRender() {
+  var l = document.getElementById('mcxList'), top = l ? l.scrollTop : 0;
+  fcHome();
+  l = document.getElementById('mcxList');
+  if (l) l.scrollTop = top;
+}
+function mcAll() {
+  readF();
+  mcPickerOpen = false;
+  FS.mcDecks = [];
+  sv();
+  mcRender();
+}
+function mcCustom() {
+  readF();
+  mcPickerOpen = true;
+  mcRender();
+}
+function mcPick(id) {
+  readF();
+  var ids = mcPicked(), i = ids.indexOf(id);
+  if (i >= 0) ids.splice(i, 1);
+  else ids.push(id);
+  mcPickerOpen = true;
+  FS.mcDecks = ids;
+  sv();
+  mcRender();
 }
 function fStart() {
   readF();
@@ -9209,7 +9275,10 @@ function fStart() {
   flashInputValue = '';
   flashLastAnswer = false;
   flashProgressHeat = 0;
-  fTOT = FS.count;
+  var queue = shuf(pool().slice());
+  if (FS.count > 0) queue = queue.slice(0, FS.count);
+  window._revisionCards = queue;
+  fTOT = queue.length;
   fi = 0;
   fAsk = 0;
   fSc = 0;
@@ -9237,14 +9306,14 @@ function fStartRevision() {
 }
 function fNextRevision(first) {
   if (!first) fi++;
-  if (fi >= fTOT) {
+  if (fi >= fTOT || !window._revisionCards[fi]) {
     window._revisionCards = null;
     return fResult();
   }
   var modes = flashModes(), c = window._revisionCards[fi], m = modes[rnd(0, modes.length - 1)] || 'fc', opts = null;
   if (m === 'mc') {
     var poolCards = [];
-    D.decks.forEach(function (d) {
+    mcDecks().forEach(function (d) {
       d.cards.forEach(function (x) {
         if (x.id !== c.id && x.bn !== c.bn && x.it !== c.it && !poolCards.some(function (y) { return y.it === x.it; })) poolCards.push(x);
       });
@@ -9277,7 +9346,7 @@ function fNext(first) {
   var modes = flashModes(), m = modes[rnd(0, modes.length - 1)], opts = null;
   if (m === 'mc') {
     var o = [];
-    D.decks.forEach(function (d) {
+    mcDecks().forEach(function (d) {
       d.cards.forEach(function (x) {
         if (x.id !== c.id && x.it !== c.it && x.bn !== c.bn && !o.some(function (y) { return y.it === x.it; })) o.push(x);
       });
@@ -10702,6 +10771,8 @@ function ffMergeStatsExtra(base, inc, replace, idMap, decks) {
     return a;
   }
   var src = cl(inc);
+  ffXpConvert(base);
+  ffXpConvert(src);
   if (src.miss && typeof src.miss === 'object') {
     var nm = { };
     Object.keys(src.miss).forEach(function (id) { var f = (idMap && idMap[id]) || id; if (live[f]) nm[f] = src.miss[id]; });
@@ -11003,7 +11074,7 @@ window.addEventListener('scroll', function () {
   scrollTick = true;
   requestAnimationFrame(function () {
     var y = window.scrollY || 0, b = document.getElementById('fabAdd');
-    if (b && PG === 'fc' && FT === 'p') {
+    if (b && !b.classList.contains('menu-open')) {
       if (y > lastScrollY + 4) b.classList.add('hidden');
       else if (y < lastScrollY - 4) b.classList.remove('hidden');
       if (y < 30) b.classList.remove('hidden');
@@ -12979,7 +13050,7 @@ window.rxGoal = function (n) {
     var m = a.length ? Math.round(a.reduce(function (s, c) { return s + c.lv; }, 0) / (a.length * 6) * 100) : 0;
     app.innerHTML = '<div class="card ln-hero"><h1>🧠 স্মার্ট শেখা</h1><p>ভুলে যাওয়ার আগেই রিভিশন · প্রতিটি শব্দ ভিন্ন ভিন্ন ধরনের প্রশ্নে</p><div class="ln-stats"><span><b>'
       + bn(du) + '</b>রিভিশন বাকি</span><span><b>' + bn(nw) + '</b>নতুন শব্দ</span><span><b>'
-      + bn(streakDays()) + '</b>🔥 দিনের ধারা</span><span><b>' + bn((D.settings.xp) || 0)
+      + bn(streakDays()) + '</b>🔥 দিনের ধারা</span><span><b>' + bn((D.stats && D.stats.xp) || 0)
       + '</b>XP</span></div></div>' + '<div class="card"><h2>দখল · ' + bn(m)
       + '%</h2><div class="ln-lv">' + lv.map(function (n, i) {
         return n ? '<i style="flex:' + n + ';background:' + LC[i] + '" title="লেভেল ' + bn(i) + ': ' + bn(n) + '"></i>' : '';
@@ -13159,14 +13230,15 @@ window.rxGoal = function (n) {
         c.lp = (c.lp || 0) + 1;
         LN.miss.push(c);
       }
+      var xpBefore = ffXpNow();
       recordAnswer('flash', ok, c, old === 0 && ok && !q.early);
+      LN.xp += ffXpNow() - xpBefore;
       sv();
     }
     if (ok) {
       LN.ok++;
       LN.combo++;
       LN.best = Math.max(LN.best, LN.combo);
-      LN.xp += fresh ? 10 : 3;
     } else {
       LN.ng++;
       LN.combo = 0;
@@ -13348,7 +13420,8 @@ window.rxGoal = function (n) {
     c.className = 'card deck-list-card dk2';
     c.dataset.deckId = d.id;
     c.dataset.pin = deckPinList().indexOf(d.id) >= 0 ? '1' : '0';
-    c.innerHTML = '<div class="dk-top"><div class="dk-ring" style="--p:' + pr + '"><b>' + bn(pr)
+    c.innerHTML = '<div class="dk-top"><div class="dk-ring" style="--p:' + pr + ';--pc:'
+      + (pr < 20 ? '#dc4545' : pr < 40 ? '#f07836' : pr < 60 ? '#e2b52f' : pr < 80 ? '#82b94d' : '#0b9a70') + '"><b>' + bn(pr)
       + '%</b></div><div class="dk-info"><span class="deck-title-open dk-name">' + esc(d.name) + (c.dataset.pin === '1' ? ' 📌' : '')
       + '</span><div class="dk-meta"><span>🗂 ' + bn(n) + ' কার্ড</span>'
       + (du ? '<span class="dk-due">⏰ ' + bn(du) + 'টি রিভিশন</span>' : '') + '<span>⭐ '
@@ -16397,6 +16470,9 @@ window.rxGoal = function (n) {
     base.stats.days = base.stats.days || { };
     base.stats.learned = Array.isArray(base.stats.learned) ? base.stats.learned : [];
     if (!inc || typeof inc !== 'object') return;
+    ffXpConvert(base.stats);
+    inc = JSON.parse(JSON.stringify(inc));
+    ffXpConvert(inc);
     Object.keys(inc.days || { }).forEach(function (k) {
       var s = inc.days[k];
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !s || typeof s !== 'object') return;
@@ -16513,6 +16589,7 @@ window.rxGoal = function (n) {
       s.legacyLv = [100, 250, 500, 900, 1400, 2000, 3000, 4500, 6500, 9000, 13000].filter(function (x) { return s.xp >= x; }).length + 1;
       if (s.xp >= 18000) s.legacyLv = 13;
     }
+    ffXpConvert(s);
     var live = { };
     D.decks.forEach(function (d) { d.cards.forEach(function (c) { live[c.id] = 1; }); });
     Object.keys(s.miss).forEach(function (id) {
@@ -16545,7 +16622,7 @@ window.rxGoal = function (n) {
   }
   var LT = [[1, 'নতুন শিক্ষার্থী'], [3, 'অনুসন্ধানী'], [5, 'অনুশীলনকারী'], [8, 'ধারাবাহিক'], [12, 'পরিশ্রমী'], [16, 'অধ্যবসায়ী'], [22, 'নিবেদিত'], [30, 'অদম্য'], [40, 'সাধক'], [55, 'তপস্বী'], [75, 'কিংবদন্তি পরিশ্রমী'], [100, 'অমর সাধক']];
   /* v37: কঠিন লেভেল কার্ভ — লেভেল যত বাড়ে, তত বেশি XP লাগে */
-  function need(l) { return l <= 0 ? 0 : Math.round((400 * l + 80 * Math.pow(l, 2.2)) / 10) * 10; }
+  function need(l) { return l <= 0 ? 0 : XP_PER_LEVEL * l; }
   function lvl(x) { var l = 0; while (x >= need(l + 1)) l++; return l; }
   function ltitle(l) { return LT.filter(function (t) { return t[0] <= l + 1; }).pop()[1]; }
   /* ভাষার ধাপ: পুরো ভাষার আনুমানিক শব্দভান্ডার (CEFR) অনুযায়ী, নিজের কার্ড সংখ্যা অনুযায়ী নয় */
@@ -16576,11 +16653,13 @@ window.rxGoal = function (n) {
   function addXp(n) {
     var s = S();
     if (!s.xpDays || typeof s.xpDays !== 'object') s.xpDays = { };
-    s.xp += n;
     var k = dayKey();
+    n = Math.max(0, Math.min(n, XP_DAY_MAX - (s.xpDays[k] || 0)));
+    s.xp += n;
     s.xpDays[k] = (s.xpDays[k] || 0) + n;
     var ks = Object.keys(s.xpDays);
     if (ks.length > 60) ks.sort().slice(0, ks.length - 60).forEach(function (x) { delete s.xpDays[x]; });
+    return n;
   }
   function goal() { return ffGoal(); }
   var BD = [
@@ -16644,21 +16723,24 @@ window.rxGoal = function (n) {
     _ra.apply(this, arguments);
     try {
       var s = S(), before = lvl(s.xp);
+      var mul = window.ffXpMul ? window.ffXpMul() : 1;
       if (ok) {
-        s.xpRun = 0;
         if (!s.xpSeen || s.xpSeen.k !== dayKey()) s.xpSeen = { k: dayKey(), ids: { } };
-        var first = card && card.id && !s.xpSeen.ids[card.id], got = xpToday(),
-          gain = Math.round((first ? 5 : 1) * (window.ffXpMul ? window.ffXpMul() : 1));
+        var first = card && card.id && !s.xpSeen.ids[card.id];
         if (first) s.xpSeen.ids[card.id] = 1;
-        if (got >= 200) gain = Math.ceil(gain / 3);
-        addXp(Math.max(0, Math.min(gain, 400 - got)));
+        s.xpFrac = (s.xpFrac || 0) + (first ? 1 : 0.25) * mul;
+        addXp(Math.floor(s.xpFrac));
+        s.xpFrac %= 1;
+      } else {
+        s.xpLoss = (s.xpLoss || 0) + 0.5;
+        penal(Math.floor(s.xpLoss));
+        s.xpLoss %= 1;
       }
-      else { s.xpRun = Math.min(5, (s.xpRun || 0) + 1); penal(2 + s.xpRun); }
       if (!s.goalBonus) s.goalBonus = '';
       if (s.goalBonus !== dayKey() && tot(s.days[dayKey()]) >= goal()) {
         s.goalBonus = dayKey();
-        addXp(30);
-        if (window.ffToast) ffToast('🎯 আজকের লক্ষ্য পূরণ! +৩০ বোনাস XP');
+        addXp(5);
+        if (window.ffToast) ffToast('🎯 আজকের লক্ষ্য পূরণ! +৫ বোনাস XP');
       }
       if (card && card.id) {
         var m = s.miss[card.id];
@@ -16687,7 +16769,7 @@ window.rxGoal = function (n) {
       w.forEach(function (x) { wc += x.correct; wa += x.correct + x.wrong; });
       o += '<div class="xg' + (td >= g ? ' done' : '') + '"><div class="xg-ring" style="--p:' + gp + '"><div><b>' + bn(gp) + '%</b></div></div>'
         + '<div class="xg-txt"><small>🎯 আজকের লক্ষ্য</small><strong>' + bn(td) + ' / ' + bn(g) + '</strong><span>'
-        + (td >= g ? '✅ লক্ষ্য পূরণ হয়েছে' : 'আর ' + bn(g - td) + 'টি প্রশ্ন · পূরণে +৩০ XP') + '</span><em>'
+        + (td >= g ? '✅ লক্ষ্য পূরণ হয়েছে' : 'আর ' + bn(g - td) + 'টি প্রশ্ন · পূরণে +৫ XP') + '</span><em>'
         + esc((D.settings.autoGoal || { }).why || '') + ' · ৭ দিনের সঠিকতা ' + bn(wa ? Math.round(wc * 100 / wa) : 0) + '%</em></div></div>';
       o += ffLangHtml();
       o += '<div class="xp-stats"><span><b>+' + bn(xpToday()) + '</b>আজকের XP</span><span><b>' + bn(xpWeek())
@@ -17306,7 +17388,7 @@ window.rxGoal = function (n) {
     recordAnswer('flash', ok, c, old === 0 && ok && !hinted);
     if (ok) {
       WR.ok++; WR.combo++; WR.best = Math.max(WR.best, WR.combo);
-      if (WR.combo % 5 === 0 && window.ffAddXp) { ffAddXp(5); ffToast('🔥 ' + bn(WR.combo) + ' কম্বো! +৫ বোনাস XP'); }
+      if (WR.combo % 5 === 0 && window.ffAddXp) { ffAddXp(1); ffToast('🔥 ' + bn(WR.combo) + ' কম্বো! +১ বোনাস XP'); }
     } else { WR.combo = 0; WR.wrong.push({ c: c, g: given }); }
     sv();
     ['wrIn', 'wrOk', 'wrHint', 'wrSk'].forEach(function (id) { var e = document.getElementById(id); if (e) e.disabled = true; });
@@ -17609,7 +17691,7 @@ window.rxGoal = function (n) {
     var d = X.S().days || { }, k = Object.keys(d).filter(function (x) { return (d[x].correct || 0) + (d[x].wrong || 0) > 0; }).sort();
     return k.length ? k[k.length - 1] : '';
   }
-  function rate() { return Math.min(15, 5 + X.lvl(X.S().xp)); }
+  function rate() { return Math.min(5, 1 + X.lvl(X.S().xp)); }
   window.ffXpDecay = function () {
     var s = X.S(), la = last(); if (!la) return 0;
     var miss = gap(la, dayKey()) - 1; if (miss < 1) return 0;
@@ -17692,10 +17774,10 @@ window.rxGoal = function (n) {
     var r = R(); if (r.chests < 1) return;
     r.chests--; r.opened++;
     var x = Math.random(), before = ffLevel(), out;
-    if (x < 0.5) { var n = 15 + Math.floor(Math.random() * 36); ffAddXp(n); out = '⭐ <b>+' + bn(n) + ' XP</b> পেয়েছ!'; }
+    if (x < 0.5) { var n = ffAddXp(3 + Math.floor(Math.random() * 8)); out = '⭐ <b>+' + bn(n) + ' XP</b> পেয়েছ!'; }
     else if (x < 0.9) {
       var left = ST.map(function (s, i) { return i; }).filter(function (i) { return !r.st[i]; });
-      if (!left.length) { ffAddXp(60); out = '⭐ সব স্টিকার আছে, তাই <b>+৬০ XP</b>!'; }
+      if (!left.length) { out = '⭐ সব স্টিকার আছে, তাই <b>+' + bn(ffAddXp(12)) + ' XP</b>!'; }
       else {
         var w = left.map(function (i) { return ST[i][2] === 0 ? 70 : ST[i][2] === 1 ? 25 : 5; }), t = w.reduce(function (a, b) { return a + b; }, 0) * Math.random(), k = 0;
         while (k < left.length - 1 && (t -= w[k]) > 0) k++;
@@ -17962,7 +18044,7 @@ window.rxGoal = function (n) {
   }
   function pay(key, xp, coin) {
     var g = G();
-    if (xp) { ffAddXp(xp); g.day.log[key] = (g.day.log[key] || 0) + xp; }
+    if (xp) { var got = ffAddXp(xp); if (got === undefined) got = xp; g.day.log[key] = (g.day.log[key] || 0) + got; }
     g.coin += coin || 0;
   }
   function week() { var n = 0, w = (new Date().getDay() + 1) % 7; for (var i = 0; i <= w; i++) if (sum(X.S().days[ago(i)])) n++; return { n: n, k: ago(w) }; }
@@ -17980,7 +18062,7 @@ window.rxGoal = function (n) {
     missions().forEach(function (m) {
       var box = m[4] ? g.done : g.day.done, key = m[4] || m[0];
       if (m[2] >= m[3] && !box[key]) {
-        box[key] = 1; pay('mission', m[4] ? 60 : 15, m[4] ? 100 : 20);
+        box[key] = 1; pay('mission', m[4] ? 10 : 3, m[4] ? 100 : 20);
         ffToast('✅ মিশন সম্পন্ন: ' + m[1]);
       }
     });
@@ -17992,9 +18074,9 @@ window.rxGoal = function (n) {
     if (!ok) return;
     g.day.ok++;
     if (id) {
-      if (g.day.ids[id]) { delete g.day.ids[id]; g.day.due++; pay('due', 2); }
-      if (had) { g.day.fix++; if (!X.S().miss[id]) pay('fix', 10, 5); }
-      if (card.lv >= 4 && !g.peak[id]) { g.peak[id] = 1; pay('master', 15, 3); }
+      if (g.day.ids[id]) { delete g.day.ids[id]; g.day.due++; pay('due', 0); }
+      if (had) { g.day.fix++; if (!X.S().miss[id]) pay('fix', 2, 5); }
+      if (card.lv >= 4 && !g.peak[id]) { g.peak[id] = 1; pay('master', 2, 3); }
     }
     check(); sv();
   };
@@ -18709,7 +18791,7 @@ window.rxGoal = function (n) {
     if (Q.lock) return; Q.lock = 1;
     [].forEach.call(bt, function (b, x) { b.disabled = true; if (x === q.k) b.className = 'ok'; else if (x === i) b.className = 'bad'; });
     if (ok) Q.ok++;
-    try { if (q.card) recordAnswer('flash', ok, q.card); else if (ok && window.ffAddXp) ffAddXp(2); } catch (e) { ffLog(e); }
+    try { if (q.card) recordAnswer('flash', ok, q.card); else if (ok && window.ffAddXp) ffAddXp(1); } catch (e) { ffLog(e); }
     if (navigator.vibrate && S().fx !== 0) navigator.vibrate(ok ? 12 : [40, 30, 40]);
     document.getElementById('v45f').innerHTML = (q.e ? '<div class="hint" style="margin:10px 0">' + q.e + '</div>' : '') + '<button class="btn" onclick="ffQNext()">' + (Q.n + 1 >= Q.i.length ? 'ফলাফল দেখো' : 'পরের ›') + '</button>';
   };
@@ -18975,7 +19057,7 @@ window.rxGoal = function (n) {
   st.textContent = '#saveStatus:not([data-state="error"]){display:none}'
     + '.v47-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:28px 16px}.v47-empty b{font-size:17px}.v47-empty small{color:var(--mut);max-width:260px;line-height:1.5}.v47-empty>div{display:flex;flex-direction:column;gap:8px;width:100%;max-width:280px;margin-top:8px}.v47-empty .btn{margin:0}';
   document.head.appendChild(st);
-  try { if (PG === 'fc' && window.fcDecks && window.FT === 'd') fcDecks(); } catch (e) { ffLog(e); }
+  try { if (PG === 'fc' && window.fcDecks && window.FT === 'd') { if (CURRENT_DECK && deckOf(CURRENT_DECK)) fcCards(CURRENT_DECK); else fcDecks(); } } catch (e) { ffLog(e); }
   try { if (PG === 'settings' && window.mainSettings) mainSettings(); } catch (e) { ffLog(e); }
 })();
 </script>
@@ -19214,6 +19296,141 @@ window.rxGoal = function (n) {
   }, true);
   new MutationObserver(function () { try { tidy(); } catch (e) { ffLog(e, 'v53'); } }).observe(app, { childList: true, subtree: true });
   try { tidy(); } catch (e) { ffLog(e, 'v53'); }
+})();
+</script>
+<script type="text/plain" data-ff data-module="v54-deck-memory">
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '.dk2 .dk-ring{background:conic-gradient(var(--pc) calc(var(--p)*1%),color-mix(in srgb,var(--pc) 22%,var(--line)) 0)}'
+    + '.card.dk2[data-pin="1"]{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card));box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 24%,transparent)}';
+  document.head.appendChild(st);
+
+  /* শেষ খোলা ডেক মনে রাখা */
+  var K = 'ff_last_deck', last = null;
+  try { last = JSON.parse(sessionStorage.getItem(K) || 'null'); } catch (e) { ffLog(e); }
+  function keep(v) {
+    last = v;
+    try { sessionStorage.setItem(K, JSON.stringify(v)); } catch (e) { ffLog(e); }
+  }
+  function inDeck() { return !!app.querySelector('.deck-card-list'); }
+  function showFab() {
+    var b = document.getElementById('fabAdd');
+    if (b) b.classList.remove('hidden');
+  }
+  function wrap(name, fn) {
+    var old = window[name];
+    if (old) window[name] = function () { return fn.call(this, old, arguments); };
+  }
+  wrap('fcCards', function (old, a) {
+    var r = old.apply(this, a);
+    if (deckOf(a[0])) keep({ id: a[0], cp: CARD_PAGE || 0 });
+    return r;
+  });
+  /* ডেকের ভেতর থেকে তালিকায় ফিরলে আর মনে রাখব না */
+  wrap('fcDecks', function (old, a) {
+    if (inDeck()) keep(null);
+    return old.apply(this, a);
+  });
+  wrap('backFromSearchedCard', function (old, a) {
+    keep(null);
+    return old.apply(this, a);
+  });
+  /* অন্য পেজ থেকে ডেকে এলে আগের ডেকটি খুলবে */
+  function resume(old, a, toDeck) {
+    var saved = toDeck && !inDeck() ? last : null;
+    var r = old.apply(this, a);
+    if (saved && deckOf(saved.id)) {
+      CURRENT_DECK = saved.id;
+      CARD_PAGE = saved.cp;
+      fcCards(saved.id);
+    }
+    showFab();
+    return r;
+  }
+  wrap('fcTab', function (old, a) { return resume.call(this, old, a, a[0] === 'd'); });
+  wrap('qaDeck', function (old, a) { return resume.call(this, old, a, true); });
+  wrap('goPage', function (old, a) {
+    var r = old.apply(this, a);
+    showFab();
+    return r;
+  });
+  /* ছোট পেজে স্ক্রল করা যায় না, তাই বাটন যেন লুকিয়ে না থাকে */
+  new MutationObserver(function () {
+    if (document.documentElement.scrollHeight <= window.innerHeight + 30) showFab();
+  }).observe(app, { childList: true });
+  if (inDeck() && CURRENT_DECK) keep({ id: CURRENT_DECK, cp: CARD_PAGE || 0 });
+})();
+</script>
+<script type="text/plain" data-ff data-module="v54-game-commit">
+(function () {
+  var held = [];
+  var record = window.recordAnswer;
+  window.recordAnswer = function () {
+    if (!app.querySelector('#gm-root, .v45q')) return record.apply(this, arguments);
+    held.push([].slice.call(arguments));
+    if (window.ffFx) ffFx(!!arguments[1]);
+  };
+  function commit() {
+    if (!held.length) return;
+    var list = held, fx = window.ffFx;
+    held = [];
+    window.ffFx = function () { };
+    try {
+      list.forEach(function (a) {
+        if (a.bonus) addXp(a.bonus);
+        else record.apply(window, a);
+      });
+    } finally {
+      window.ffFx = fx;
+    }
+    sv();
+  }
+  var addXp = window.ffAddXp;
+  if (addXp) window.ffAddXp = function (n) {
+    if (!app.querySelector('#gm-root, .v45q')) return addXp.apply(this, arguments);
+    held.push({ bonus: n });
+  };
+  function banner(n) {
+    return '<div class="xp-got"><span>⭐ এই গেমে পেলে' + (((D.stats.xpDays || { })[dayKey()] || 0) >= XP_DAY_MAX ? '<small style="display:block">আজকের সীমা ' + bn(XP_DAY_MAX) + ' XP পূর্ণ</small>' : '') + '</span><b>' + (n < 0 ? '−' : '+') + bn(Math.abs(n)) + ' XP</b></div>';
+  }
+  var result = window.rxResult;
+  window.rxResult = function (o) {
+    var before = ffXpNow();
+    commit();
+    if (PG !== 'games') return result.apply(this, arguments);
+    if (o.x && o.x.ico === '⭐') o.x.ico = '🏆';
+    return banner(ffXpNow() - before) + result.apply(this, arguments);
+  };
+  new MutationObserver(function () {
+    var done = app.querySelector('.v45q .score');
+    if (done) {
+      if (app.querySelector('.xp-got')) return;
+      var before = ffXpNow();
+      commit();
+      done.parentNode.insertAdjacentHTML('beforebegin', banner(ffXpNow() - before));
+    } else if (!app.querySelector('#gm-root, .v45q, .rx')) held = [];
+  }).observe(app, { childList: true });
+})();
+</script>
+<script type="text/plain" data-ff data-module="v54-xp-and-mc-style">
+(function () {
+  window.ffXpNow = function () { return window.__ffXp ? __ffXp.S().xp : 0; };
+  var st = document.createElement('style');
+  st.textContent = '.mcx-head{display:flex;align-items:center;gap:12px}.mcx-head h2{margin:0}.mcx-head small{color:var(--mut)}'
+    + '.mcx-ico{flex:0 0 44px;height:44px;padding:9px;box-sizing:border-box;border-radius:14px;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:color-mix(in srgb,var(--acc) 12%,var(--card))}'
+    + '.mcx-ico i{border-radius:4px;border:2px solid var(--acc)}.mcx-ico i.on{background:var(--acc)}'
+    + '.mcx .mcx-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:14px;padding:4px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}'
+    + '.mcx .mcx-seg button{min-height:40px;border:0;border-radius:10px;background:transparent;color:var(--mut);font:inherit;font-weight:700;cursor:pointer}'
+    + '.mcx .mcx-seg button[aria-pressed="true"]{background:var(--acc);color:var(--accink)}'
+    + '.mcx-list{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:264px;overflow-y:auto;overscroll-behavior:contain}'
+    + '.mcx .mcx-row{flex:0 0 auto;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:14px;cursor:pointer}'
+    + '.mcx-check{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);color:transparent;font-size:13px;font-weight:900}'
+    + '.mcx-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.mcx-row small{color:var(--mut);white-space:nowrap}'
+    + '.mcx .mcx-row[aria-pressed="true"]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--card))}'
+    + '.mcx-row[aria-pressed="true"] .mcx-check{background:var(--acc);border-color:var(--acc);color:var(--accink)}'
+    + '.mcx-foot{margin-top:12px;font-size:.85rem;color:var(--mut)}.mcx-foot.warn{color:#d9480f}'
+    + '.xp-got{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px;padding:14px 18px;border-radius:18px;font-weight:700;color:var(--ink);background:color-mix(in srgb,var(--acc) 12%,var(--card));border:1.5px solid var(--acc)}.xp-got b{font-size:1.5rem;color:var(--acc)}';
+  document.head.appendChild(st);
 })();
 </script>
 
