@@ -95,7 +95,7 @@
     window.addEventListener('error', function (ev) { ffLog(ev.error || ev.message, 'window.onerror'); });
     window.addEventListener('unhandledrejection', function (ev) { ffLog(ev.reason, 'promise'); });
     /* #app-এ childList+subtree দেখা সব অবজার্ভার এখন একটাই আসল অবজার্ভার ভাগ করে নেয়;
-       প্রতি ফ্রেমে একবার চলে, নিজের করা পরিবর্তনে লুপ হয় না (সর্বোচ্চ ৩ পাস) */
+       প্রতি ফ্রেমে একবার চলে, নিজের করা পরিবর্তনে লুপ হয় না (সর্বোচ্চ 3 পাস) */
     var Native = window.MutationObserver, shared = [], real = null, queued = false;
     function run() {
       queued = false;
@@ -124,7 +124,12 @@
   <meta name="theme-color" content="#087f5b">
   <meta name="color-scheme" content="light dark">
   <meta name="description" id="metaDesc" content="ইতালিয়ান শেখার ফ্ল্যাশ কার্ড, নাম্বার কুইজ ও গেম">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%87%AE%F0%9F%87%B9%3C/text%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flash Find">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Flash find</title><!-- v52 -->
   <link rel="manifest" href="manifest.webmanifest">
 
@@ -7290,9 +7295,276 @@
     @keyframes srhit{0%,60%{box-shadow:0 0 0 3px var(--acc),0 0 22px var(--acc);background:var(--okbg)}100%{box-shadow:none}}
     @media (prefers-reduced-motion:reduce){.study-card.sr-hit{animation:none;outline:3px solid var(--acc)}}
 .chip.auto{outline:2px dashed var(--acc);outline-offset:1px}
-  </style>
+  
+    /* ==========================================================================
+     * v58 design layer — visual only (no HTML/JS behaviour touched)
+     * tokens: radius 20 (primary) / 14 (controls); secondary surfaces flat + 1px line
+     * ======================================================================== */
+    :root { --r-card: 20px; --r-ctl: 14px; --bd: 1px solid var(--line); --track: color-mix(in srgb, var(--acc) 16%, var(--line)); }
+
+    /* 1 · floating + button must never cover content */
+    #app { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+    #app .wrap, #app .ds-wrap { padding-bottom: 120px; }
+
+    /* 2 · home: drop the big outer panel, level card becomes compact */
+    #app .xp-sec { background: transparent; border: 0; box-shadow: none; padding: 0; }
+    #app .xp-sec > .ds-b { padding: 0; }
+    #app .lx { display: grid; gap: 12px; }
+    #app .lx-top { padding: 14px 16px; gap: 14px; border-radius: var(--r-card); }
+    #app .lx-ring { zoom: .8; }
+    #app .lx-rank strong { font-size: 1.15rem; }
+    #app .lx-sep { display: none; }
+    #app .lx-goal { background: var(--card); border: var(--bd); border-radius: var(--r-card); padding: 14px 16px; }
+    #app .lx-gh b { font-size: 1.15rem; }
+    #app .lx-gf, #app .lx-gf span { color: var(--mut); font-size: .84rem; }
+
+    /* progress tracks: visible even at 0% */
+    #app .lx-bar, #app .lx-gb { height: 10px; background: var(--track); border-radius: 99px; overflow: hidden; }
+    #app .lx-bar > i, #app .lx-gb > i { display: block; height: 100%; background: var(--acc); border-radius: inherit; }
+
+    /* 3 · hierarchy: primary = shadow, secondary = flat with a line */
+    #app .ds-sec { border: var(--bd); box-shadow: none; border-radius: var(--r-card); }
+    #app .td-m { background: var(--card); border: var(--bd); box-shadow: none; border-radius: var(--r-ctl); }
+    #app .v44-wk { background: var(--card); border: var(--bd); border-radius: var(--r-card); padding: 12px 14px; }
+
+    /* weekday labels: readable */
+    #app .v44-d small { color: var(--mut); font-size: .8rem; font-weight: 600; }
+    #app .v44-d.fut { opacity: 1; }
+    #app .v44-d.fut i { opacity: .55; }
+    #app .v44-d.fut small { opacity: .7; }
+
+    /* 4 · game tiles: quieter status line, consistent radius, press feedback */
+    #app .gm-tile { background: var(--card); border: var(--bd); box-shadow: none; border-radius: var(--r-card); transition: transform .15s var(--ease, ease), border-color .15s; }
+    #app .gm-tile:active { transform: scale(.98); }
+    #app .gm-tile em { background: none; padding: 0; border: 0; font-style: normal; font-weight: 500; font-size: .76rem; color: var(--mut); }
+    #app .gm-tile b { font-size: 1rem; }
+
+    /* 5 · controls */
+    #app input[type="number"], #app input[type="text"], #app select, #app textarea {
+      font-family: inherit; min-height: 48px; border-radius: var(--r-ctl); font-variant-numeric: tabular-nums; }
+    #app .chip { min-height: 40px; }
+    #app :focus-visible { outline: 3px solid color-mix(in srgb, var(--acc) 55%, transparent); outline-offset: 2px; }
+    
+    /* ---- v59: border fix, shortcut buttons, pro switches (visual only) ---- */
+    /* the home outer section must have no border at all (v58 rule had re-added it) */
+    #app .xp-sec.ds-sec { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+
+    /* home shortcuts: 4 compact buttons (icon + label in one row), green app palette, soft shadow */
+    #app .lx-act { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; border: 0; margin-bottom: 16px; }
+    #app .lx-act button {
+      position: relative; display: flex; flex-direction: row; align-items: center; justify-content: flex-start;
+      gap: 10px; min-height: 54px; padding: 10px 14px; text-align: left; font-weight: 700; font-size: .9rem; line-height: 1.25;
+      color: var(--ink); border-radius: 16px;
+      background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--acc) 9%, var(--card)));
+      border: 1px solid color-mix(in srgb, var(--acc) 28%, var(--line));
+      box-shadow: 0 1px 0 rgba(255,255,255,.6) inset, 0 4px 10px color-mix(in srgb, var(--acc) 16%, transparent), 0 1px 2px rgba(16,40,28,.08);
+      transition: transform .15s var(--ease, ease), box-shadow .15s; }
+    #app .lx-act button:active { transform: translateY(1px) scale(.98);
+      box-shadow: 0 1px 3px color-mix(in srgb, var(--acc) 18%, transparent); }
+    #app .lx-act button i {
+      font-style: normal; flex: 0 0 auto; width: 30px; height: 30px; display: grid; place-items: center; font-size: 1.15rem;
+      border-radius: 10px; background: color-mix(in srgb, var(--acc) 14%, var(--card)); }
+    #app .lx-act button::after { content: none; }
+
+    /* settings: compact iOS-style switch (label text stays for screen readers) */
+    #app .tg .chip {
+      position: relative !important; flex: 0 0 auto; width: 44px !important; min-width: 44px !important; height: 26px; padding: 0 !important;
+      border: 0 !important; border-radius: 99px !important; font-size: 0 !important; color: transparent !important; box-shadow: none !important;
+      background: color-mix(in srgb, var(--mut) 38%, var(--card)) !important; transition: background .2s var(--ease, ease); }
+    #app .tg .chip::before {
+      content: "" !important; position: absolute !important; top: 3px !important; left: 3px !important; right: auto !important;
+      width: 20px !important; height: 20px !important; margin: 0 !important; border-radius: 50% !important;
+      background: #fff !important; opacity: 1 !important; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+      transform: translateX(0); transition: transform .22s var(--ease, ease) !important; }
+    #app .tg .chip.on { background: var(--acc) !important; }
+    #app .tg .chip.on::before { transform: translateX(18px); }
+    #app .tg .chip::after { content: ""; position: absolute; inset: -10px -6px; }  /* bigger touch area */
+    
+    /* ---- v61: light shadow on every card; welcome block removed (visual only) ---- */
+    :root { --sh-soft: 0 1px 2px rgba(16,40,28,.05), 0 4px 12px rgba(16,40,28,.06); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sh-soft: 0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.25); } }
+    :root[data-theme="dark"] { --sh-soft: 0 1px 2px rgba(0,0,0,.35), 0 4px 12px rgba(0,0,0,.25); }
+    #app .card:not(.xp-sec), #app .ds-sec:not(.xp-sec), #app .lx-goal, #app .v44-wk, #app .td-m, #app .gm-tile { box-shadow: var(--sh-soft); }
+
+    /* dashboard "স্বাগতম" steps card */
+    #app .card:has(> .ff-steps) { display: none; }
+    
+    /* ---- soft round motif (as in Smart Learn hero) on the other green cards ---- */
+    #app .mm-card, #app .yd-card.td, #app .lx-top { position: relative; overflow: hidden; isolation: isolate; }
+    #app .mm-card::before, #app .yd-card.td::before, #app .lx-top::before,
+    #app .mm-card::after,  #app .yd-card.td::after,  #app .lx-top::after {
+      content: ""; position: absolute; border-radius: 50%; pointer-events: none; z-index: -1; }
+    /* green cards: translucent white rings, top-right */
+    #app .mm-card::before, #app .yd-card.td::before { width: 220px; height: 220px; right: -70px; top: -90px; background: rgba(255,255,255,.08); }
+    #app .mm-card::after,  #app .yd-card.td::after  { width: 140px; height: 140px; right: -20px; top: -40px; background: rgba(255,255,255,.08); }
+    /* home level card (light surface): same shape in soft green */
+    #app .lx-top::before { width: 200px; height: 200px; right: -64px; top: -84px; background: color-mix(in srgb, var(--acc) 7%, transparent); }
+    #app .lx-top::after  { width: 120px; height: 120px; right: -16px; top: -36px; background: color-mix(in srgb, var(--acc) 7%, transparent); }
+    
+    /* Smart Learn page: top hero gets the same soft round motif */
+    #app .ln-hero { position: relative; overflow: hidden; isolation: isolate; }
+    #app .ln-hero::before, #app .ln-hero::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; z-index: -1; background: rgba(255,255,255,.08); }
+    #app .ln-hero::before { width: 240px; height: 240px; right: -80px; top: -100px; }
+    #app .ln-hero::after  { width: 150px; height: 150px; right: -24px; top: -44px; }
+    
+    /* pinned deck: keeps normal card colours, only the soft round motif is added */
+    #app .dk2[data-pin="1"] { position: relative; overflow: hidden; isolation: isolate; }
+    #app .dk2[data-pin="1"]::before, #app .dk2[data-pin="1"]::after {
+      content: ""; position: absolute; border-radius: 50%; pointer-events: none; z-index: -1;
+      background: color-mix(in srgb, var(--acc) 7%, transparent); }
+    #app .dk2[data-pin="1"]::before { width: 200px; height: 200px; right: -64px; top: -84px; }
+    #app .dk2[data-pin="1"]::after  { width: 120px; height: 120px; right: -16px; top: -36px; }
+    
+    /* ---- Number quiz: setup page redesign (visual only; scoped to the page that has the start() button) ---- */
+    #app:has(> .btn[onclick="start()"]) { display: flex; flex-direction: column; gap: 14px; }
+    #app:has(> .btn[onclick="start()"]) > .card { margin: 0; }
+    /* hero: range */
+    #app:has(> .btn[onclick="start()"]) > .card:first-child { position: relative; overflow: hidden; isolation: isolate; padding: 20px 18px 18px; border: 0;
+      background: linear-gradient(135deg, var(--acc), color-mix(in srgb, var(--acc) 68%, #064e3b)); color: var(--accink); }
+    #app:has(> .btn[onclick="start()"]) > .card:first-child::before { content: "🔢 নাম্বার কুইজ"; display: block; font-weight: 800; font-size: 1.3rem; line-height: 1.3; margin-bottom: 18px; }
+    #app:has(> .btn[onclick="start()"]) > .card:first-child::after { content: ""; position: absolute; width: 220px; height: 220px; border-radius: 50%; right: -70px; top: -90px;
+      background: rgba(255,255,255,.08); box-shadow: 0 0 0 46px rgba(255,255,255,.05); pointer-events: none; z-index: -1; }
+    #app:has(> .btn[onclick="start()"]) > .card:first-child .row { position: relative; display: flex; gap: 12px; padding-top: 26px; }
+    #app:has(> .btn[onclick="start()"]) > .card:first-child .row::before, #app:has(> .btn[onclick="start()"]) > .card:first-child .row::after { position: absolute; top: 0; font-size: .8rem; font-weight: 600; opacity: .92; }
+    #app:has(> .btn[onclick="start()"]) > .card:first-child .row::before { content: "কোন সংখ্যা থেকে"; left: 2px; }
+    #app:has(> .btn[onclick="start()"]) > .card:first-child .row::after  { content: "কোন সংখ্যা পর্যন্ত"; left: calc(50% + 8px); }
+    #app:has(> .btn[onclick="start()"]) > .card:first-child input { flex: 1 1 0; min-width: 0; height: 54px; text-align: center; font-size: 1.25rem; font-weight: 800;
+      background: var(--card); color: var(--ink); border: 0; border-radius: 14px; box-shadow: 0 3px 10px rgba(0,0,0,.14); }
+    #app:has(> .btn[onclick="start()"]) input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+    #app:has(> .btn[onclick="start()"]) input[type="number"]::-webkit-inner-spin-button, #app:has(> .btn[onclick="start()"]) input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    /* section titles with accent bar */
+    #app:has(> .btn[onclick="start()"]) > .card:not(:first-child) h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    #app:has(> .btn[onclick="start()"]) > .card:not(:first-child) h2::before { content: ""; width: 5px; height: 20px; border-radius: 3px; background: var(--acc); }
+    #app:has(> .btn[onclick="start()"]) > .card:nth-child(2) label { display: block; color: var(--mut); font-size: .86rem; font-weight: 600; }
+    #app:has(> .btn[onclick="start()"]) #ct { height: 62px; margin-top: 8px; text-align: center; font-size: 1.7rem; font-weight: 800; color: var(--acc); border-radius: 16px; }
+    #app:has(> .btn[onclick="start()"]) > .card:nth-child(3) .row { align-items: center; }
+    #app:has(> .btn[onclick="start()"]) > .card:nth-child(3) .row h2 { margin-bottom: 0; }
+    #app:has(> .btn[onclick="start()"]) > .card:nth-child(3) .hint { margin-top: 12px; padding: 10px 12px; font-size: .82rem; line-height: 1.7; color: var(--mut);
+      background: color-mix(in srgb, var(--acc) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--acc) 18%, var(--line)); border-radius: 12px; }
+    /* start button */
+    #app:has(> .btn[onclick="start()"]) > .btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; border-radius: 18px; font-size: 1.08rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--acc), color-mix(in srgb, var(--acc) 68%, #064e3b));
+      box-shadow: 0 10px 22px color-mix(in srgb, var(--acc) 32%, transparent), 0 1px 0 rgba(255,255,255,.25) inset; }
+    #app:has(> .btn[onclick="start()"]) > .btn::before { content: "▶"; font-size: .75em; }
+    #app:has(> .btn[onclick="start()"]) > .btn:active { transform: translateY(1px) scale(.99); }
+
+    /* Number quiz: question screen polish */
+    #app .card.q { padding: 24px 18px 20px; text-align: center; border-radius: 24px; box-shadow: var(--sh-soft); }
+    #app .card.q .lab { color: var(--mut); font-size: .92rem; font-weight: 600; }
+    #app .card.q .big { font-size: 2.3rem; font-weight: 800; line-height: 1.25; margin: 8px 0 12px; }
+    #app .card.q .spk { min-height: 44px; padding: 8px 18px; border-radius: 99px; font-weight: 700; }
+    #app .card.q .opts.number-answer-options { margin-top: 18px; gap: 10px; }
+    #app .card.q .opt { min-height: 62px; border-radius: 16px; font-size: 1.25rem; font-weight: 700; box-shadow: var(--sh-soft); transition: transform .12s var(--ease, ease); }
+    #app .card.q .opt:active { transform: scale(.97); }
+    
+    /* ---- Practice page redesign (visual only; scoped to the page with the fStart() button) ---- */
+    #app:has(> .btn[onclick="fStart()"]) { display: flex; flex-direction: column; gap: 14px; }
+    #app:has(> .btn[onclick="fStart()"]) > .card { margin: 0; }
+    /* hero: deck selection */
+    #app:has(> .btn[onclick="fStart()"]) > .card:first-child { position: relative; overflow: hidden; isolation: isolate; padding: 20px 18px 18px; border: 0;
+      background: linear-gradient(135deg, var(--acc), color-mix(in srgb, var(--acc) 68%, #064e3b)); color: var(--accink); }
+    #app:has(> .btn[onclick="fStart()"]) > .card:first-child::before { content: "🃏 ফ্ল্যাশকার্ড প্র্যাকটিস"; display: block; font-weight: 800; font-size: 1.3rem; line-height: 1.3; margin-bottom: 16px; }
+    #app:has(> .btn[onclick="fStart()"]) > .card:first-child::after { content: ""; position: absolute; width: 220px; height: 220px; border-radius: 50%; right: -70px; top: -90px;
+      background: rgba(255,255,255,.08); box-shadow: 0 0 0 46px rgba(255,255,255,.05); pointer-events: none; z-index: -1; }
+    #app:has(> .btn[onclick="fStart()"]) > .card:first-child h2 { color: inherit; margin: 0; font-size: 1rem; }
+    #app:has(> .btn[onclick="fStart()"]) > .card:first-child .hint { color: inherit; opacity: .92; }
+    #app:has(> .btn[onclick="fStart()"]) > .card:first-child .chip { background: color-mix(in srgb, var(--accink) 20%, transparent); color: inherit;
+      border: 1px solid color-mix(in srgb, var(--accink) 38%, transparent); box-shadow: none; }
+    #app:has(> .btn[onclick="fStart()"]) > .card:first-child .chip.on { background: var(--card); color: var(--acc); border-color: transparent; }
+    /* section titles with accent bar */
+    #app:has(> .btn[onclick="fStart()"]) > .card:not(:first-child) h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    #app:has(> .btn[onclick="fStart()"]) > .card:not(:first-child) h2::before { content: ""; flex: 0 0 5px; height: 20px; border-radius: 3px; background: var(--acc); }
+    #app:has(> .btn[onclick="fStart()"]) > .card:not(:first-child) .row h2, #app:has(> .btn[onclick="fStart()"]) > .card.mcx h2 { margin-bottom: 0; }
+    #app:has(> .btn[onclick="fStart()"]) > .card .hint { line-height: 1.65; }
+    /* level chart card */
+    #app:has(> .btn[onclick="fStart()"]) .level-chart { margin-top: 4px; }
+    #app:has(> .btn[onclick="fStart()"]) > .card:nth-child(2) .hint { padding: 10px 12px; font-size: .82rem; background: color-mix(in srgb, var(--acc) 8%, var(--card));
+      border: 1px solid color-mix(in srgb, var(--acc) 18%, var(--line)); border-radius: 12px; }
+    /* question count */
+    #app:has(> .btn[onclick="fStart()"]) #fct { height: 46px; margin-top: 4px; padding: 0 14px; text-align: left; font-size: 1rem; font-weight: 600; color: var(--ink); border-radius: 12px; }
+    #app:has(> .btn[onclick="fStart()"]) input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+    #app:has(> .btn[onclick="fStart()"]) input[type="number"]::-webkit-inner-spin-button, #app:has(> .btn[onclick="fStart()"]) input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    /* mode card hint */
+    #app:has(> .btn[onclick="fStart()"]) > .card:nth-child(4) .row { align-items: center; }
+    #app:has(> .btn[onclick="fStart()"]) > .card:nth-child(4) .hint { margin-top: 12px; padding: 10px 12px; font-size: .82rem; color: var(--mut);
+      background: color-mix(in srgb, var(--acc) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--acc) 18%, var(--line)); border-radius: 12px; }
+    /* MCQ options block: segmented container */
+    #app:has(> .btn[onclick="fStart()"]) .mcx-seg { padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--acc) 7%, var(--bg)); }
+    /* start button */
+    #app:has(> .btn[onclick="fStart()"]) > .btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; border-radius: 18px; font-size: 1.08rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--acc), color-mix(in srgb, var(--acc) 68%, #064e3b));
+      box-shadow: 0 10px 22px color-mix(in srgb, var(--acc) 32%, transparent), 0 1px 0 rgba(255,255,255,.25) inset; }
+    #app:has(> .btn[onclick="fStart()"]) > .btn::before { content: "▶"; font-size: .75em; }
+    #app:has(> .btn[onclick="fStart()"]) > .btn:active { transform: translateY(1px) scale(.99); }
+        #app:has(> .btn[onclick="fStart()"]) > .card.mcx h2::before { display: none; }
+    
+    /* ---- v61 switch refinement: compact 40x22 pill (earlier min-height rules made it a blob) ---- */
+    #app .tg .chip { width: 40px !important; min-width: 40px !important; max-width: 40px; height: 22px !important; min-height: 0 !important;
+      padding: 0 !important; line-height: 0; align-self: center; border-radius: 99px !important;
+      background: color-mix(in srgb, var(--mut) 30%, var(--card)) !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.12) !important; }
+    #app .tg .chip::before { top: 2px !important; left: 2px !important; width: 18px !important; height: 18px !important;
+      box-shadow: 0 1px 2px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.06) !important; }
+    #app .tg .chip.on { background: var(--acc) !important; box-shadow: inset 0 1px 2px rgba(0,0,0,.18) !important; }
+    #app .tg .chip.on::before { transform: translateX(18px); }
+    #app .tg .chip:active::before { width: 22px !important; }
+    #app .tg .chip.on:active::before { transform: translateX(14px); }
+    </style>
 </head>
 <body>
+<!-- ===== Splash / loading screen (removed by module 22 once the app is ready) ===== -->
+<style id="ffSplashCss">
+#ffSplash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
+  padding:env(safe-area-inset-top,0px) 24px env(safe-area-inset-bottom,0px);overflow:hidden;color:#fff;
+  background:radial-gradient(120% 70% at 50% 0%,#12a676 0%,rgba(18,166,118,0) 60%),linear-gradient(165deg,#087f5b 0%,#065f46 55%,#064e3b 100%);
+  opacity:1;transition:opacity .45s ease,transform .45s ease,visibility 0s linear .45s}
+#ffSplash.ff-out{opacity:0;transform:scale(1.04);visibility:hidden;pointer-events:none}
+#ffSplash .sp-orb{position:absolute;border-radius:50%;background:rgba(255,255,255,.07);animation:spFloat 7s ease-in-out infinite}
+#ffSplash .sp-orb.a{width:280px;height:280px;left:-90px;top:-70px}
+#ffSplash .sp-orb.b{width:220px;height:220px;right:-70px;bottom:-60px;animation-delay:-3s;background:rgba(255,255,255,.06)}
+#ffSplash .sp-orb.c{width:90px;height:90px;right:14%;top:18%;animation-delay:-5s;background:rgba(255,255,255,.05)}
+@keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+#ffSplash .sp-stack{position:relative;width:132px;height:168px;perspective:900px}
+#ffSplash .sp-card{position:absolute;inset:0;border-radius:24px;background:#fff;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+#ffSplash .sp-card.back1{transform:translate(-14px,10px) rotate(-9deg);background:#d1fae5;opacity:.85}
+#ffSplash .sp-card.back2{transform:translate(14px,6px) rotate(8deg);background:#a7f3d0;opacity:.9}
+#ffSplash .sp-flip{position:absolute;inset:0;transform-style:preserve-3d;animation:spFlip 2.4s cubic-bezier(.6,.05,.25,1) infinite}
+#ffSplash .sp-face{position:absolute;inset:0;border-radius:24px;background:#fff;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+#ffSplash .sp-face.f{font-size:64px;color:#087f5b;letter-spacing:-2px}
+#ffSplash .sp-face.b{transform:rotateY(180deg);font-size:72px;color:#fff;background:linear-gradient(145deg,#34d399,#059669)}
+@keyframes spFlip{0%,18%{transform:rotateY(0)}48%,68%{transform:rotateY(180deg)}98%,100%{transform:rotateY(360deg)}}
+#ffSplash .sp-name{font-size:30px;font-weight:900;letter-spacing:.3px;text-shadow:0 2px 12px rgba(0,0,0,.2);animation:spRise .7s .1s both ease-out}
+#ffSplash .sp-name span{opacity:.82;font-weight:700}
+#ffSplash .sp-bar{width:150px;height:5px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;animation:spRise .7s .25s both ease-out}
+#ffSplash .sp-bar i{display:block;height:100%;width:40%;border-radius:99px;background:#fff;animation:spBar 1.25s ease-in-out infinite}
+@keyframes spBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@keyframes spRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#ffSplash *{animation-duration:.01s!important;animation-iteration-count:1!important}#ffSplash .sp-bar i{width:100%;transform:none}}
+</style>
+<div id="ffSplash" role="status" aria-live="polite" aria-label="Loading">
+  <span class="sp-orb a"></span><span class="sp-orb b"></span><span class="sp-orb c"></span>
+  <div class="sp-stack"><div class="sp-card back1"></div><div class="sp-card back2"></div>
+    <div class="sp-flip"><div class="sp-face f">Aa</div><div class="sp-face b">✓</div></div></div>
+  <div class="sp-name">Flash <span>Find</span></div>
+  <div class="sp-bar"><i></i></div>
+</div>
+<script>
+/* Splash helper: shown at first paint, hidden by the bootstrap (module 22) after a short minimum time. */
+(function () {
+  var t0 = Date.now(), done = false;
+  window.ffHideSplash = function () {
+    if (done) return; done = true;
+    var wait = Math.max(0, 1100 - (Date.now() - t0));
+    setTimeout(function () {
+      var s = document.getElementById('ffSplash'); if (!s) return;
+      s.classList.add('ff-out');
+      setTimeout(function () { try { s.remove(); var c = document.getElementById('ffSplashCss'); if (c) c.remove(); } catch (e) { } }, 700);
+    }, wait);
+  };
+  setTimeout(window.ffHideSplash, 8000); /* safety net: never trap the user behind the splash */
+})();
+</script>
+
 <div class="wrap">
   <div class="nav-backdrop" id="navBackdrop" onclick="closeNav()"></div>
   <aside class="side-nav" id="nav" aria-label="প্রধান নেভিগেশন"></aside>
@@ -7688,7 +7960,7 @@ function it(n) {
   return p.join(' ');
 }
 function bn(n) {
-  return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; });
+  return String(n);
 }
 function fmt(n) {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, FFL.cur().sep);
@@ -8043,7 +8315,7 @@ function setup(err) {
     + '<div class="card"><h2>প্রশ্নের সংখ্যা</h2><label>নিজের সংখ্যা লেখো (ফাঁকা = সীমাহীন)<input id="ct" type="number" inputmode="numeric" min="0" placeholder="∞ সীমাহীন" value="'
     + (S.count || '') + '"></label>' + '</div>'
     + '<div class="card"><div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0">কুইজের ধরন</h2>'
-    + chip(numModePickerOpen, 'ধরন বেছে নাও ' + (numModePickerOpen ? '▲' : '▼'), 'toggleNumModes()')
+    + chip(numModePickerOpen, 'ধরন বেছে নাও ' + (numModePickerOpen ? '˄' : '˅'), 'toggleNumModes()')
     + '</div><div class="hint" style="margin-top:9px">' + bn(S.modes.length) + 'টি ধরন নির্বাচিত'
     + (S.modes.length ? ' · ' + S.modes.map(function (id) {
       return (MD.filter(function (m) { return m[0] === id; })[0] || [])[1] || id;
@@ -8401,7 +8673,7 @@ function dayKey(d) {
 }
 function dayLabel(k) {
   var a = k.split('-');
-  return new Date(+a[0], +a[1] - 1, +a[2]).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' });
+  return new Date(+a[0], +a[1] - 1, +a[2]).toLocaleDateString('bn-BD-u-nu-latn', { day: 'numeric', month: 'short' });
 }
 var XP_PER_LEVEL = 500, XP_DAY_MAX = 50;
 function ffXpConvert(s) {
@@ -8920,7 +9192,7 @@ function homePage() {
     yRate = yAnswered ? Math.round((y.correct || 0) * 100 / yAnswered) : 0;
   var ranges = [3, 7, 15, 30].map(function (n) { return chip(DASH_RANGE === n, bn(n) + ' দিন', 'dashboardRange(' + n + ')'); }).join('');
   app.innerHTML = '<div class="card home-hero"><h1>🇮🇹 তোমার শেখার ড্যাশবোর্ড</h1><p>'
-    + new Date().toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+    + new Date().toLocaleDateString('bn-BD-u-nu-latn', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
     + '</p><div class="hero-stat">' + bn(today.correct || 0)
     + ' <small>সঠিক উত্তর আজ</small></div><div class="yesterday-mini"><strong>🕘 গতকালের বিস্তারিত · '
     + dayLabel(dayKey(yd)) + '</strong><div class="yesterday-mini-grid"><span><b>'
@@ -9165,7 +9437,7 @@ function fcHome(err) {
     + '</h2></div><div class="deck-picker-note" style="margin-bottom:12px">📚 শুধু এই ডেকের কার্ড দিয়ে প্র্যাকটিস হবে।</div>' : '')
     + sub('p')
     + (PRACTICE_DECK_SCOPE ? '' : '<div class="card"><div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0">ডেক নির্বাচন</h2>'
-      + chip(deckPickerOpen, 'ডেক দেখাও ' + (deckPickerOpen ? '▲' : '▼'), 'fToggleDeckPicker()')
+      + chip(deckPickerOpen, 'ডেক দেখাও ' + (deckPickerOpen ? '˄' : '˅'), 'fToggleDeckPicker()')
       + '</div>'
       + (deckButtons ? '<div class="chips" style="margin-top:12px">' + deckButtons + '</div>' : '')
       + '<div class="hint" style="margin:8px 0 0">'
@@ -9189,14 +9461,14 @@ function fcHome(err) {
         + 'টি কার্ড"><span class="level-chart-count">' + bn(lvc[l])
         + '</span><span class="level-chart-label">' + bn(l) + '</span></button>';
     }).join('')
-    + '</div><div class="hint">জানলে লেভেল +১, না জানলে −১। লেভেল বদলে নির্বাচনের বাইরে গেলে কার্ডটি এই সেশন থেকে সরে যায়।</div><div style="display:flex;justify-content:flex-end;margin-top:8px">'
+    + '</div><div style="display:flex;justify-content:flex-end;margin-top:24px">'
     + chip(FS.lv.length === 7 && [0, 1, 2, 3, 4, 5, 6].every(function (l) { return FS.lv.indexOf(l) >= 0; }), 'সব লেভেল', 'fAllL()')
     + '</div></div>'
     + '<div class="card"><h2>প্রশ্নের সংখ্যা</h2><label><input id="fct" type="number" inputmode="numeric" min="0" placeholder="সব কার্ড" value="'
     + (FS.count || '')
-    + '"></label><div class="hint" style="margin-top:8px">ডিফল্ট ১৫টি · ফাঁকা রাখলে সব কার্ড একবার করে</div></div>'
+    + '"></label><div class="hint" style="margin-top:8px">ডিফল্ট 15টি · ফাঁকা রাখলে সব কার্ড একবার করে</div></div>'
     + '<div class="card"><div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0">প্র্যাকটিসের ধরন</h2>'
-    + chip(modePickerOpen, 'ধরন বেছে নাও ' + (modePickerOpen ? '▲' : '▼'), 'fToggleModePicker()')
+    + chip(modePickerOpen, 'ধরন বেছে নাও ' + (modePickerOpen ? '˄' : '˅'), 'fToggleModePicker()')
     + '</div><div class="hint" style="margin-top:9px">'
     + (!FS.modes.length ? 'কোনো ধরন সিলেক্ট করা নেই — সব ধরনের প্র্যাকটিস হবে।' : bn(FS.modes.length)
       + 'টি ধরন নির্বাচিত · ' + FS.modes.map(function (id) {
@@ -9234,7 +9506,7 @@ function mcDeckSection() {
         + '<span class="mcx-check" aria-hidden="true">✓</span><span class="mcx-name">' + esc(d.name) + '</span><small>' + bn(d.cards.length) + ' কার্ড</small></button>';
     }).join('') + '</div>' : '')
     + '<div class="mcx-foot' + (total < 4 ? ' warn' : '') + '">'
-    + (total < 4 ? '⚠️ ৪টি অপশনের জন্য আরও কার্ড দরকার'
+    + (total < 4 ? '⚠️ 4টি অপশনের জন্য আরও কার্ড দরকার'
       : (ids.length ? bn(ids.length) + 'টি ডেক' : (custom ? 'কোনো ডেক বাছোনি, তাই সব ডেক' : 'সব ডেক')) + ' থেকে ' + bn(total) + 'টি কার্ড')
     + '</div></div>';
 }
@@ -9379,7 +9651,7 @@ function fShow() {
     + '"><i style="width:' + (fAsk / fTOT * 100) + '%"></i></div>';
   var levelColors = ['#b8c0cc', '#ef7777', '#f5a64a', '#e5c842', '#65bd83', '#45b9c9', '#7770d6'];
   h += '<div class="card q flash-question-card"><div class="fq-top"><span class="fq-lv">লেভেল '
-    + bn(c.lv) + '</span><span class="fq-seg" role="img" aria-label="লেভেল ' + bn(c.lv) + ' / ৬">'
+    + bn(c.lv) + '</span><span class="fq-seg" role="img" aria-label="লেভেল ' + bn(c.lv) + ' / 6">'
     + levelColors.map(function (color, i) {
       var L = Math.max(0, Math.min(6, Number(c.lv) || 0));
       return '<i class="' + (i < L ? 'on' : i === L ? 'cur' : '') + '" style="--c:' + color + '"></i>';
@@ -9421,7 +9693,7 @@ function fReveal() {
     + (c.note ? '<div class="hint">' + esc(c.note) + '</div>' : '')
     + '<button class="spk" onclick="fSay()">🔊 শোনো</button></div>'
     + '<div class="row" style="margin-top:12px"><button class="btn alt" style="margin:0" onclick="fRate(0)">😕 জানি না</button><button class="btn" onclick="fRate(1)">😊 জানি</button></div>'
-    + '<div class="fr-extra"><button type="button" class="chip" onclick="fRate(2)">😬 কঠিন · কাল আবার</button><button type="button" class="chip" onclick="fRate(3)">🚀 সহজ · +২ লেভেল</button></div>';
+    + '<div class="fr-extra"><button type="button" class="chip" onclick="fRate(2)">😬 কঠিন · কাল আবার</button><button type="button" class="chip" onclick="fRate(3)">🚀 সহজ · +2 লেভেল</button></div>';
   if (FS.auto) fSay();
 }
 function fApply(ok, delta) {
@@ -9941,15 +10213,15 @@ function mainSettings(msg) {
     + chip(S.autoW, S.autoW ? 'চালু' : 'বন্ধ', 'settingsFlipNumber(\'autoW\')') + '</div></div>'
     + '<div class="card"><h2>📄 ডেকের কার্ড পেজ সেটিংস</h2><p class="hint">একটি পৃষ্ঠায় কতটি কার্ড দেখাবে তা নিজের মতো নির্ধারণ করো।</p><label>প্রতি পৃষ্ঠায় কার্ড সংখ্যা<input id="cardPageSizeValue" type="number" min="1" max="100000" step="1" value="'
     + CARD_PAGE_SIZE
-    + '" onchange="setCardPageSize(this.value)" /></label><p class="hint">১ থেকে ১,০০,০০০ পর্যন্ত যেকোনো সংখ্যা দিতে পারবে।</p></div>'
+    + '" onchange="setCardPageSize(this.value)" /></label><p class="hint">1 থেকে 1,00,000 পর্যন্ত যেকোনো সংখ্যা দিতে পারবে।</p></div>'
     + '<div class="card"><h2>🔠 ফ্ল্যাশ কার্ড লিস্টের ফন্ট সাইজ</h2><p class="hint">ইতালিয়ান বাক্য ও বাংলা উত্তরের লেখার আকার একসঙ্গে পরিবর্তন হবে।</p><label>ফন্ট সাইজ (পিক্সেল)<input type="number" min="12" max="30" step="1" value="'
     + getCardFontSize()
-    + '" oninput="setCardFontSize(this.value)" /></label><p class="hint">১২–৩০ px এর মধ্যে সংখ্যা লিখো।</p></div>'
+    + '" oninput="setCardFontSize(this.value)" /></label><p class="hint">12–30 px এর মধ্যে সংখ্যা লিখো।</p></div>'
     + '<div class="card"><h2>🎮 পরীক্ষা পেইজের ফন্ট সাইজ</h2><p class="hint">প্রশ্ন ও উত্তর/অপশনের ফন্ট আলাদাভাবে পরিবর্তন করতে পারবে।</p><label>প্রশ্নের ফন্ট সাইজ (পিক্সেল)<input id="flashQuestionFontSizeValue" type="number" min="12" max="36" step="1" value="'
     + getFlashQuestionFontSize()
     + '" oninput="setFlashQuestionFontSize(this.value)" /></label><label>উত্তরের ফন্ট সাইজ (পিক্সেল)<input id="flashAnswerFontSizeValue" type="number" min="12" max="36" step="1" value="'
     + getFlashAnswerFontSize()
-    + '" oninput="setFlashAnswerFontSize(this.value)" /></label><p class="hint">প্রতিটি ইনপুটে ১২–৩৬ px এর মধ্যে সংখ্যা লিখো।</p></div>'
+    + '" oninput="setFlashAnswerFontSize(this.value)" /></label><p class="hint">প্রতিটি ইনপুটে 12–36 px এর মধ্যে সংখ্যা লিখো।</p></div>'
     + '<div class="card"><h2>🎙️ ইতালিয়ান কণ্ঠের সেটিংস</h2><p class="hint">কণ্ঠ, কথার গতি, স্বরের পিচ ও ভলিউম এখানে পরিবর্তন করো। পরিবর্তন সঙ্গে সঙ্গে ব্রাউজারে সেভ হবে।</p>'
     + voicePanel() + '</div>'
     + '<div class="card"><h2>⚙️ সেটিংস রিসেট</h2><p class="hint">ভয়েস, ফ্ল্যাশ কার্ড, নাম্বার কুইজ ও সাজানোর সেটিংস ডিফল্ট অবস্থায় ফিরবে। ডেক, কার্ড ও শেখার ইতিহাস মুছবে না।</p><button class="btn alt" onclick="resetAllSettings()">↺ সব সেটিংস ডিফল্টে ফিরিয়ে দাও</button></div>'
@@ -9960,8 +10232,8 @@ function mainSettings(msg) {
         return '<div>' + x.p.flag + ' <b>' + x.p.label + '</b>: ' + (x.has ? bn(x.decks) + 'টি ডেক, ' + bn(x.cards) + 'টি কার্ড · ' + ffBytesText(x.bytes) : 'এখনো ডেটা নেই') + '</div>';
       }).join('') + '<div>সব ভাষা মিলিয়ে মোট: <b>' + ffBytesText(u.total) + '</b> (IndexedDB)</div>';
     })()
-    + '<div style="margin-top:6px">' + (D.bk ? 'শেষ ব্যাকআপ: ' + new Date(D.bk).toLocaleString('bn-BD') : 'এখনো ব্যাকআপ নেওয়া হয়নি।') + '</div>'
-    + '</div><p class="hint">ফ্ল্যাশ কার্ড, নাম্বার কুইজ, ভয়েস, সাজানোর পছন্দ এবং দৈনিক শেখার হিসাব JSON ফাইলে থাকবে। ব্যাকআপে সব ভাষার ডেটা একসাথে একটি ফাইলে যায়। ব্রাউজারেও স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে।</p><button class="btn" onclick="fExport()">⬇️ JSON ফাইল ডাউনলোড</button><div class="hint" style="margin:12px 0 8px"><b>মার্জ</b>: আগের ডেটার সঙ্গে নতুন ডেটা যোগ হবে। <b>রিপ্লেস</b>: ফাইলের ডেটা ও সেটিংস বর্তমান ডেটার বদলে বসবে।</div><button class="btn" onclick="fImp(&quot;merge&quot;)">⬆️ ইমপোর্ট (মার্জ)</button><button class="btn alt" onclick="fImp(&quot;replace&quot;)">⬆️ ইমপোর্ট (রিপ্লেস)</button><input type="file" id="fimp" accept=".json,application/json" style="display:none" onchange="fFile(this)"><div class="danger-note"><b>সতর্কতা:</b> লোকাল ডাটা ডিলিট করার আগে “JSON ফাইল ডাউনলোড” বাটনে চাপ দিয়ে ব্যাকআপ নাও। ডাউনলোড শুরু হওয়ার পর ৩০ সেকেন্ডের মধ্যে ডিলিট করতে হবে। ব্রাউজার ডাউনলোড সম্পূর্ণ হয়েছে কি না অ্যাপ নিশ্চিত করতে পারে না—ফাইলটি সত্যিই সংরক্ষিত হয়েছে কি না দেখে নাও। ডিলিট শুধু বর্তমান ভাষার ডেটা মুছবে, অন্য ভাষার ডেটা অক্ষত থাকবে।</div><div id="wipeBackupTimer" aria-live="polite" style="min-height:0;margin-top:8px"></div><button id="wipeDeleteBtn" class="btn danger-btn" style="margin-top:10px" disabled onclick="deleteAppBrowserData()">🗑️ এই ভাষার ডাটা ডিলিট</button></div><p class="err" id="bkm">'
+    + '<div style="margin-top:6px">' + (D.bk ? 'শেষ ব্যাকআপ: ' + new Date(D.bk).toLocaleString('bn-BD-u-nu-latn') : 'এখনো ব্যাকআপ নেওয়া হয়নি।') + '</div>'
+    + '</div><p class="hint">ফ্ল্যাশ কার্ড, নাম্বার কুইজ, ভয়েস, সাজানোর পছন্দ এবং দৈনিক শেখার হিসাব JSON ফাইলে থাকবে। ব্যাকআপে সব ভাষার ডেটা একসাথে একটি ফাইলে যায়। ব্রাউজারেও স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে।</p><button class="btn" onclick="fExport()">⬇️ JSON ফাইল ডাউনলোড</button><div class="hint" style="margin:12px 0 8px"><b>মার্জ</b>: আগের ডেটার সঙ্গে নতুন ডেটা যোগ হবে। <b>রিপ্লেস</b>: ফাইলের ডেটা ও সেটিংস বর্তমান ডেটার বদলে বসবে।</div><button class="btn" onclick="fImp(&quot;merge&quot;)">⬆️ ইমপোর্ট (মার্জ)</button><button class="btn alt" onclick="fImp(&quot;replace&quot;)">⬆️ ইমপোর্ট (রিপ্লেস)</button><input type="file" id="fimp" accept=".json,application/json" style="display:none" onchange="fFile(this)"><div class="danger-note"><b>সতর্কতা:</b> লোকাল ডাটা ডিলিট করার আগে “JSON ফাইল ডাউনলোড” বাটনে চাপ দিয়ে ব্যাকআপ নাও। ডাউনলোড শুরু হওয়ার পর 30 সেকেন্ডের মধ্যে ডিলিট করতে হবে। ব্রাউজার ডাউনলোড সম্পূর্ণ হয়েছে কি না অ্যাপ নিশ্চিত করতে পারে না—ফাইলটি সত্যিই সংরক্ষিত হয়েছে কি না দেখে নাও। ডিলিট শুধু বর্তমান ভাষার ডেটা মুছবে, অন্য ভাষার ডেটা অক্ষত থাকবে।</div><div id="wipeBackupTimer" aria-live="polite" style="min-height:0;margin-top:8px"></div><button id="wipeDeleteBtn" class="btn danger-btn" style="margin-top:10px" disabled onclick="deleteAppBrowserData()">🗑️ এই ভাষার ডাটা ডিলিট</button></div><p class="err" id="bkm">'
     + (msg ? msg.t : '') + '</p>';
   renderWipeBackupTimer();
 }
@@ -10072,7 +10344,7 @@ function deleteAppBrowserData() {
     try {
       sessionStorage.removeItem('itquiz_wipe_backup_at');
     } catch (e) { ffLog(e); }
-    alert('ব্যাকআপ ডাউনলোড শুরু করা হয়নি বা ৩০ সেকেন্ডের সময়সীমা শেষ হয়েছে। আগে JSON ব্যাকআপ বাটনে চাপো, তারপর সময়ের মধ্যে ডিলিট করো।');
+    alert('ব্যাকআপ ডাউনলোড শুরু করা হয়নি বা 30 সেকেন্ডের সময়সীমা শেষ হয়েছে। আগে JSON ব্যাকআপ বাটনে চাপো, তারপর সময়ের মধ্যে ডিলিট করো।');
     return;
   }
   if (!window.__ffOK) {
@@ -10739,7 +11011,7 @@ function fExport() {
   } catch (e) { ffLog(e); }
   fcSettings({
     ok: 1,
-    t: '✅ JSON ব্যাকআপ ডাউনলোড শুরু করার অনুরোধ পাঠানো হয়েছে। ৩০ সেকেন্ডের কাউন্টডাউন চালু হয়েছে; ফাইলটি সংরক্ষিত হয়েছে কি না যাচাই করে নাও।'
+    t: '✅ JSON ব্যাকআপ ডাউনলোড শুরু করার অনুরোধ পাঠানো হয়েছে। 30 সেকেন্ডের কাউন্টডাউন চালু হয়েছে; ফাইলটি সংরক্ষিত হয়েছে কি না যাচাই করে নাও।'
   });
 }
 function mergeSettings(base, incoming) {
@@ -10802,7 +11074,7 @@ function fFile(inp) {
   var f = inp && inp.files && inp.files[0];
   if (!f) return;
   if (f.size > 10 * 1024 * 1024) {
-    fcSettings({ t: 'ফাইলটি ১০ MB-এর বেশি। ছোট JSON ব্যাকআপ বেছে নাও।' });
+    fcSettings({ t: 'ফাইলটি 10 MB-এর বেশি। ছোট JSON ব্যাকআপ বেছে নাও।' });
     inp.value = '';
     return;
   }
@@ -11299,7 +11571,7 @@ updateFab();
     SP.lock = false;
     shell(
       '⚡ স্পিড রাশ',
-      '৬০ সেকেন্ডে যত পারো — কম্বো বাড়ালে বেশি পয়েন্ট',
+      '60 সেকেন্ডে যত পারো — কম্বো বাড়ালে বেশি পয়েন্ট',
       '<div class="gm-hud"><span>⏱ <b id="sp-t">' + bn(SP.left) + '</b></span><span>⭐ <b>'
         + bn(SP.pts) + '</b></span><span>🔥 কম্বো <b>' + bn(SP.combo)
         + '</b></span></div><div class="gm-bar"><i id="sp-bar" style="width:' + SP.left / 60 * 100
@@ -11415,7 +11687,7 @@ updateFab();
     );
   }
   /* ---- Dashboard v5 / Games hub / Settings summary ---- */
-  /* অটো লক্ষ্য: দিনে একবার হিসাব হয়, সারা দিন স্থির থাকে (১০–১০০০) */
+  /* অটো লক্ষ্য: দিনে একবার হিসাব হয়, সারা দিন স্থির থাকে (10–1000) */
 window.ffGoal = function () {
   D.settings = D.settings || { };
   var t = dayKey(), a = D.settings.autoGoal;
@@ -11512,7 +11784,7 @@ window.rxGoal = function (n) {
     });
     var el = CAL === 0 ? now.getDate() : dim;
     return '<div class="card"><div class="cal-head"><button class="cal-nav" onclick="calMove(-1)" aria-label="আগের মাস">‹</button><h2>📅 '
-      + m.toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' })
+      + m.toLocaleDateString('bn-BD-u-nu-latn', { month: 'long', year: 'numeric' })
       + '</h2><button class="cal-nav" onclick="calMove(1)" ' + (CAL === 0 ? 'disabled' : '')
       + ' aria-label="পরের মাস">›</button></div><div class="cal-sum"><b>' + bn(act)
       + '</b> দিন প্র্যাকটিস · ' + bn(el) + ' দিনের মধ্যে <b>' + bn(Math.round(act * 100 / el))
@@ -11638,7 +11910,7 @@ window.rxGoal = function (n) {
     });
     var el = CAL === 0 ? now.getDate() : dim;
     return '<div class="cal-head"><button class="cal-nav" onclick="calMove(-1)" aria-label="আগের মাস">‹</button><b>'
-      + m.toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' })
+      + m.toLocaleDateString('bn-BD-u-nu-latn', { month: 'long', year: 'numeric' })
       + '</b><button class="cal-nav" onclick="calMove(1)" ' + (CAL === 0 ? 'disabled' : '')
       + ' aria-label="পরের মাস">›</button></div><div class="cal-sum"><b>' + bn(act)
       + '</b> দিন প্র্যাকটিস · ' + bn(el) + ' দিনের মধ্যে <b>' + bn(Math.round(act * 100 / el))
@@ -11663,7 +11935,7 @@ window.rxGoal = function (n) {
     },
     xp: function (X) {
       var h = window.ffXpHtml ? window.ffXpHtml(X) : '';
-      var wel = X.tot.correct + X.tot.wrong ? '' : '<div class="card"><h2>স্বাগতম</h2><div class="ff-steps"><div><b>১</b>কার্ড যোগ করো</div><div><b>২</b>প্র্যাকটিস করো</div><div><b>৩</b>রোজ রিভিউ করো</div></div><div class="row"><button class="btn" onclick="qaAdd()">কার্ড যোগ করো</button><button class="btn alt" style="margin:0" onclick="qaPrac()">প্র্যাকটিস</button></div></div>';
+      var wel = X.tot.correct + X.tot.wrong ? '' : '<div class="card"><h2>স্বাগতম</h2><div class="ff-steps"><div><b>1</b>কার্ড যোগ করো</div><div><b>2</b>প্র্যাকটিস করো</div><div><b>3</b>রোজ রিভিউ করো</div></div><div class="row"><button class="btn" onclick="qaAdd()">কার্ড যোগ করো</button><button class="btn alt" style="margin:0" onclick="qaPrac()">প্র্যাকটিস</button></div></div>';
       return h ? { raw: true, h: '<section class="card ds-sec xp-sec" data-ds="xp"><div class="ds-b">' + h + wel + '</div></section>' } : null;
     },
     chart: function (X) {
@@ -11822,7 +12094,7 @@ window.rxGoal = function (n) {
       }
     }, 80);
   };
-  /* ---------- "আমার গেমের আপডেট" সেকশন: ট্যাব + ৭ দিনের চার্ট + সাম্প্রতিক খেলা ---------- */
+  /* ---------- "আমার গেমের আপডেট" সেকশন: ট্যাব + 7 দিনের চার্ট + সাম্প্রতিক খেলা ---------- */
   var GM_WD = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি'];
   function gmAgo(t) {
     var t0 = new Date();
@@ -11866,7 +12138,7 @@ window.rxGoal = function (n) {
       + '</b><small>আজ খেলা</small></div></div><div class="gm-k"><div class="gm-ring" style="--p:' + accV + '"><span>'
       + (accN ? bn(accV) + '%' : '—') + '</span></div><div class="gm-kt"><b>' + (accN ? bn(accV) + '%' : '—')
       + '</b><small>গড় সঠিকতা</small></div></div></div>';
-    /* গত ৭ দিনের বার চার্ট */
+    /* গত 7 দিনের বার চার্ট */
     var wk = 0, ad = 0, mx = 1, bars = [], i;
     for (i = 6; i >= 0; i--) {
       var dt = new Date();
@@ -11877,10 +12149,10 @@ window.rxGoal = function (n) {
       if (c > mx) mx = c;
       bars.push({ c: c, w: GM_WD[dt.getDay()], t: i === 0 });
     }
-    var chart = '<div class="gm-wk" role="img" aria-label="গত ৭ দিনে ' + bn(wk) + ' বার গেম খেলেছো">' + bars.map(function (b) {
+    var chart = '<div class="gm-wk" role="img" aria-label="গত 7 দিনে ' + bn(wk) + ' বার গেম খেলেছো">' + bars.map(function (b) {
       return '<div class="gm-wc' + (b.t ? ' today' : '') + '"><em>' + (b.c ? bn(b.c) : '') + '</em><i style="height:'
         + (b.c ? Math.max(8, Math.round(b.c / mx * 100)) : 4) + '%"' + (b.c ? '' : ' class="z"') + '></i><small>' + b.w + '</small></div>';
-    }).join('') + '</div><div class="gm-cap">গত ৭ দিনে ' + bn(wk) + ' বার · ' + bn(ad) + ' দিন সক্রিয়</div>';
+    }).join('') + '</div><div class="gm-cap">গত 7 দিনে ' + bn(wk) + ' বার · ' + bn(ad) + ' দিন সক্রিয়</div>';
     /* ডায়নামিক মন্তব্য */
     var rc = null;
     ls.forEach(function (x) {
@@ -12051,7 +12323,7 @@ window.rxGoal = function (n) {
     app.innerHTML = (window.bkBanner ? bkBanner() : '') + '<div class="ds-wrap'
       + (c.compact ? ' compact' : '') + '"><div class="ds-top"><div><h1>' + esc(ttl) + '</h1>'
       + (c.nodate ? '' : '<p>'
-        + now.toLocaleDateString('bn-BD', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+        + now.toLocaleDateString('bn-BD-u-nu-latn', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
         + '</p>')
       + '</div><button type="button" class="ds-edit" onclick="ffSearch()">🔎 কার্ড খোঁজো</button></div>'
       + (any ? h : '<div class="card"><h2>সব সেকশন বন্ধ আছে</h2><p class="hint">সেটিংস → ড্যাশবোর্ড কন্ট্রোল থেকে সেকশন চালু করো।</p><button class="btn" onclick="dsGoSettings()">সেটিংসে যাও</button></div>')
@@ -12112,7 +12384,7 @@ window.rxGoal = function (n) {
       id: 'tf',
       ic: '⚖️',
       t: 'সত্য–মিথ্যা ঝড়',
-      s: 'অর্থ মিলেছে কি না — ৪৫ সেকেন্ডে যত পারো',
+      s: 'অর্থ মিলেছে কি না — 45 সেকেন্ডে যত পারো',
       time: 45,
       min: 4,
       two: 1,
@@ -12134,7 +12406,7 @@ window.rxGoal = function (n) {
       id: 'listen',
       ic: '🎧',
       t: 'শুনে ধরো',
-      s: 'ইতালিয়ান শুনে সঠিক অর্থ বাছাই করো (১০ রাউন্ড)',
+      s: 'ইতালিয়ান শুনে সঠিক অর্থ বাছাই করো (10 রাউন্ড)',
       rounds: 10,
       min: 4,
       ag: 'listenStart',
@@ -12147,7 +12419,7 @@ window.rxGoal = function (n) {
       id: 'num',
       ic: '🔢',
       t: 'সংখ্যার দৌড়',
-      s: 'ইতালিয়ান সংখ্যা চিনে নাও (১০ রাউন্ড)',
+      s: 'ইতালিয়ান সংখ্যা চিনে নাও (10 রাউন্ড)',
       rounds: 10,
       min: 0,
       ag: 'numStart',
@@ -12438,9 +12710,9 @@ window.rxGoal = function (n) {
   };
   /* ---- Games page ---- */
   var GAMES = [
-    ['speed', '⚡', 'স্পিড রাশ', '৬০ সেকেন্ডে যত পারো, কম্বো বাড়াও', 'speedStart', 4, 'পয়েন্ট'],
+    ['speed', '⚡', 'স্পিড রাশ', '60 সেকেন্ডে যত পারো, কম্বো বাড়াও', 'speedStart', 4, 'পয়েন্ট'],
     ['memory', '🧩', 'মেমরি ম্যাচ', 'শব্দ আর অর্থের জোড়া মেলাও', 'memStart', 3, 'চাল'],
-    ['tf', '⚖️', 'সত্য–মিথ্যা ঝড়', 'অর্থ ঠিক না ভুল — ৪৫ সেকেন্ড', 'tfStart', 4, 'পয়েন্ট'],
+    ['tf', '⚖️', 'সত্য–মিথ্যা ঝড়', 'অর্থ ঠিক না ভুল — 45 সেকেন্ড', 'tfStart', 4, 'পয়েন্ট'],
     ['listen', '🎧', 'শুনে ধরো', 'ইতালিয়ান শুনে অর্থ বাছাই', 'listenStart', 4, 'পয়েন্ট'],
     ['num', '🔢', 'সংখ্যার দৌড়', 'ইতালিয়ান সংখ্যা চিনে নাও', 'numStart', 0, 'পয়েন্ট'],
     ['scramble', '🔤', 'অক্ষর সাজাও', 'এলোমেলো অক্ষর সাজিয়ে শব্দ বানাও', 'scrStart', 1, 'পয়েন্ট'],
@@ -12493,7 +12765,7 @@ window.rxGoal = function (n) {
         return '<button type="button" class="gm-tile' + (off ? ' gm-off' : '') + '" data-g="' + x[0]
           + '"' + (off ? ' aria-disabled="true"' : '') + ' onclick="' + x[4] + '()"><span>' + x[1]
           + '</span><b>' + x[2] + '</b><em>'
-          + (b ? 'সেরা: ' + bn(b) + ' ' + x[6] : (off ? (sen ? 'কমপক্ষে ২ শব্দের একটি কার্ড লাগবে' : 'কমপক্ষে ' + bn(x[5]) + 'টি কার্ড লাগবে') : 'নতুন'))
+          + (b ? 'সেরা: ' + bn(b) + ' ' + x[6] : (off ? (sen ? 'কমপক্ষে 2 শব্দের একটি কার্ড লাগবে' : 'কমপক্ষে ' + bn(x[5]) + 'টি কার্ড লাগবে') : 'নতুন'))
           + '</em></button>';
       }).join('') + '</div>';
   };
@@ -12589,7 +12861,7 @@ window.rxGoal = function (n) {
     Promise.all([ns.estimate ? ns.estimate() : null, ns.persisted ? ns.persisted() : null]).then(function (r) {
       var e = r[0],
         per = r[1],
-        bk = D.bk ? new Date(D.bk).toLocaleString('bn-BD') : 'এখনো নেওয়া হয়নি',
+        bk = D.bk ? new Date(D.bk).toLocaleString('bn-BD-u-nu-latn') : 'এখনো নেওয়া হয়নি',
         pct = e && e.quota ? Math.max(1, Math.round(e.usage / e.quota * 100)) : 0;
       el.innerHTML = (e && e.quota ? '<div class="wr"><span>ব্যবহৃত / মোট সীমা</span><strong>'
         + fmtB(e.usage) + ' / ' + fmtB(e.quota)
@@ -13055,7 +13327,7 @@ window.rxGoal = function (n) {
       + '%</h2><div class="ln-lv">' + lv.map(function (n, i) {
         return n ? '<i style="flex:' + n + ';background:' + LC[i] + '" title="লেভেল ' + bn(i) + ': ' + bn(n) + '"></i>' : '';
       }).join('')
-      + '</div><div class="hint">রঙ = লেভেল ০ থেকে ৬। লেভেল যত বাড়ে, রিভিশনের ব্যবধান তত বাড়ে (১, ৩, ৭, ১৪, ৩০, ৬০ দিন) এবং প্রশ্ন কঠিন হয় (বাছাই → শুনে লেখা → বাক্য সাজানো)।</div></div>'
+      + '</div><div class="hint">রঙ = লেভেল 0 থেকে 6। লেভেল যত বাড়ে, রিভিশনের ব্যবধান তত বাড়ে (1, 3, 7, 14, 30, 60 দিন) এবং প্রশ্ন কঠিন হয় (বাছাই → শুনে লেখা → বাক্য সাজানো)।</div></div>'
       + '<div class="card"><h2>সেশনের দৈর্ঘ্য</h2><label>কয়টি কার্ড নিয়ে সেশন হবে<input type="number" id="lnLenIn" inputmode="numeric" min="1" max="500" value="'
       + len() + '" oninput="lnLenIn(this.value)"></label><div class="chips">'
       + [5, 10, 15, 20].map(function (n) {
@@ -13637,7 +13909,7 @@ window.rxGoal = function (n) {
       a.splice(i, 1);
     } else {
       if (a.length >= 6) {
-        ffToast('সর্বোচ্চ ৬টি পেজ রাখা যাবে');
+        ffToast('সর্বোচ্চ 6টি পেজ রাখা যাবে');
         return;
       }
       a.push(id);
@@ -13706,7 +13978,7 @@ window.rxGoal = function (n) {
     _ms(m);
     if (!document.getElementById('saveStatus')) return;
     var sel = NAV();
-    var h = '<div class="card"><h2>🧭 নিচের নেভিগেশন · পেজ বাছাই</h2><p class="hint" style="margin:0 0 6px">সর্বোচ্চ ৬টি পেজ নিচে দেখাবে। নিচের ডানের মেনু বাটন সবসময় থাকবে এবং নিচের বারে নেই এমন বাকি পেজ দেখাবে।</p>'
+    var h = '<div class="card"><h2>🧭 নিচের নেভিগেশন · পেজ বাছাই</h2><p class="hint" style="margin:0 0 6px">সর্বোচ্চ 6টি পেজ নিচে দেখাবে। নিচের ডানের মেনু বাটন সবসময় থাকবে এবং নিচের বারে নেই এমন বাকি পেজ দেখাবে।</p>'
       + P.map(function (p) {
         var on = sel.indexOf(p[0]) >= 0;
         return '<div class="tg nv-row"><span class="nv-ic">' + p[1] + '</span><span style="flex:1">'
@@ -14161,7 +14433,7 @@ window.rxGoal = function (n) {
   function optH(id) {
     if (id === 'weak') {
       var n = +DASH.opt('weak', 'n', 5), l = +DASH.opt('weak', 'lv', 1);
-      return grp('কয়টি কার্ড দেখাবে', [3, 5, 10, 20].map(function (x) { return ch(id, 'n', x, bn(x) + 'টি', n); }).join('')) + grp('কোন লেভেল পর্যন্ত দুর্বল ধরবে', [1, 2, 3].map(function (x) { return ch(id, 'lv', x, 'লেভেল ০–' + bn(x), l); }).join(''));
+      return grp('কয়টি কার্ড দেখাবে', [3, 5, 10, 20].map(function (x) { return ch(id, 'n', x, bn(x) + 'টি', n); }).join('')) + grp('কোন লেভেল পর্যন্ত দুর্বল ধরবে', [1, 2, 3].map(function (x) { return ch(id, 'lv', x, 'লেভেল 0–' + bn(x), l); }).join(''));
     }
     if (id === 'word') {
       var h = !!DASH.opt('word', 'hide', false);
@@ -14329,7 +14601,7 @@ window.rxGoal = function (n) {
  * ------------------------------------------------------------------------ */
 (function () {
 
-  /* ---------- ১. প্রতিটি পেজের স্ক্রল পজিশন মনে রাখা ---------- */
+  /* ---------- 1. প্রতিটি পেজের স্ক্রল পজিশন মনে রাখা ---------- */
   var SK = 'ff_scroll_map_v1', MAP = { }, rest = false, tk = 0, pend = 0, st = 0, curCtx = null;
   try {
     var m0 = JSON.parse(sessionStorage.getItem(SK) || 'null');
@@ -14419,7 +14691,7 @@ window.rxGoal = function (n) {
     restore(y > 0 ? y : 0);
   }).observe(app, { childList: true });
 
-  /* ---------- ২. ডেক পেজের ব্যাক বাটন: যেখান থেকে এসেছো সেখানেই ফেরো ---------- */
+  /* ---------- 2. ডেক পেজের ব্যাক বাটন: যেখান থেকে এসেছো সেখানেই ফেরো ---------- */
   var OK = 'ff_deck_origin', DO = null, INQ = false, DIRECT = false;
   try {
     DO = JSON.parse(sessionStorage.getItem(OK) || 'null');
@@ -14510,7 +14782,7 @@ window.rxGoal = function (n) {
     return _bfs.apply(this, arguments);
   };
 
-  /* ---------- ৩. গেম পেজে লং প্রেস করে টেনে পজিশন বদলানো ---------- */
+  /* ---------- 3. গেম পেজে লং প্রেস করে টেনে পজিশন বদলানো ---------- */
   var LP = null, ghost = null, suppress = 0, lastTouch = 0;
   function xy(e) {
     var t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
@@ -14660,7 +14932,7 @@ window.rxGoal = function (n) {
     }
   }, true);
 
-  /* ---------- ৪. গেম খেলার হিসাব রাখা (ড্যাশবোর্ডের "আমার গেমের আপডেট" সেকশনের জন্য) ---------- */
+  /* ---------- 4. গেম খেলার হিসাব রাখা (ড্যাশবোর্ডের "আমার গেমের আপডেট" সেকশনের জন্য) ---------- */
   var GK = {
     speedStart: 'speed',
     memStart: 'memory',
@@ -15100,7 +15372,7 @@ window.rxGoal = function (n) {
     return o;
   }
 
-  /* ---------- ১. উচ্চারণ ডুয়েল ---------- */
+  /* ---------- 1. উচ্চারণ ডুয়েল ---------- */
   var P = null, SR = window.SpeechRecognition || window.webkitSpeechRecognition, PN = 8;
   (window.__gmReset = window.__gmReset || []).push(function () { P = null; });
   window.pronStart = function () {
@@ -15201,7 +15473,7 @@ window.rxGoal = function (n) {
     }, ok ? 1100 : 2200);
   };
 
-  /* ---------- ২. শব্দের রাজ্য ---------- */
+  /* ---------- 2. শব্দের রাজ্য ---------- */
   function rget() {
     var r = st().realm;
     return (r && typeof r === 'object' && !Array.isArray(r)) ? r : (st().realm = { });
@@ -15222,7 +15494,7 @@ window.rxGoal = function (n) {
     RL = null;
     var a = cs();
     app.innerHTML = '<div id="gm-root">'
-      + top('🗺️ শব্দের রাজ্য', 'প্রতিটি ডেক একটি রাজ্য — জিতে দখল করো, দখল প্রতিদিন ৮% কমে')
+      + top('🗺️ শব্দের রাজ্য', 'প্রতিটি ডেক একটি রাজ্য — জিতে দখল করো, দখল প্রতিদিন 8% কমে')
       + '<div class="card">' + D.decks.map(function (d) {
         var c = ctrl(d.id), n = d.cards.length;
         return '<div class="rl-row"><div><b>' + esc(d.name) + '</b><small class="hint">' + bn(n)
@@ -15288,7 +15560,7 @@ window.rxGoal = function (n) {
     }, ok ? 450 : 950);
   };
 
-  /* ---------- ৩. ভুল খুঁজে বের করো ---------- */
+  /* ---------- 3. ভুল খুঁজে বের করো ---------- */
   var TY = null, TN = 10, LT = /[a-zà-ü]/i;
   function letters(w) {
     return w.split('').filter(function (ch) { return LT.test(ch); }).length;
@@ -15472,7 +15744,7 @@ window.rxGoal = function (n) {
     return w.split('').filter(function (x) { return LTR.test(x); }).length;
   }
 
-  /* ---------- ৪. ক্রসওয়ার্ড ---------- */
+  /* ---------- 4. ক্রসওয়ার্ড ---------- */
   var XW = null;
   function xwTry(list) {
     var G = { }, DR = { }, P = [], N = 25;
@@ -15529,7 +15801,7 @@ window.rxGoal = function (n) {
       }
     });
     if (ws.length < 4) {
-      ffToast('কমপক্ষে ৪টি এক-শব্দের কার্ড লাগবে (৩–৯ অক্ষর)');
+      ffToast('কমপক্ষে 4টি এক-শব্দের কার্ড লাগবে (3–9 অক্ষর)');
       return;
     }
     var best = null;
@@ -15605,7 +15877,7 @@ window.rxGoal = function (n) {
     };
   };
 
-  /* ---------- ৫. টিকটিক বোমা ---------- */
+  /* ---------- 5. টিকটিক বোমা ---------- */
   var BM = null;
   (window.__gmReset = window.__gmReset || []).push(function () { BM = null; });
   window.bmStart = function () {
@@ -15635,7 +15907,7 @@ window.rxGoal = function (n) {
     app.innerHTML = '<div id="gm-root">'
       + top(
         '💣 টিকটিক বোমা',
-        'ঠিক উত্তরে +৩ সেকেন্ড, ভুলে −৪',
+        'ঠিক উত্তরে +3 সেকেন্ড, ভুলে −4',
         '<span>⏱ <b id="bm-t"></b></span><span>⭐ <b>' + bn(BM.pts) + '</b></span><span>🔥 <b>'
           + bn(BM.combo) + '</b></span>'
       ) + '<div class="bm-b" id="bm-b">💣</div>' + qcard(q) + mc(q, 'bmPick') + '</div>';
@@ -15679,7 +15951,7 @@ window.rxGoal = function (n) {
     });
   }
 
-  /* ---------- ৬. গল্পের গোয়েন্দা ---------- */
+  /* ---------- 6. গল্পের গোয়েন্দা ---------- */
   var ST = null, PUN = /[.,!?;:¡¿"«»()]/g;
   (window.__gmReset = window.__gmReset || []).push(function () { ST = null; });
   window.stStart = function () {
@@ -15689,7 +15961,7 @@ window.rxGoal = function (n) {
       return t.length > 1 && t.some(function (w) { return lt(w) >= 3; });
     });
     if (!e.length) {
-      ffToast('কমপক্ষে ২ শব্দের একটি কার্ড (বাক্য) লাগবে');
+      ffToast('কমপক্ষে 2 শব্দের একটি কার্ড (বাক্য) লাগবে');
       return;
     }
     ST = { q: shuf(e).slice(0, 8), i: 0, ok: 0, all: cs(), lock: false };
@@ -15751,7 +16023,7 @@ window.rxGoal = function (n) {
     }, ok ? 1500 : 2400);
   };
 
-  /* ---------- ৭. শব্দ-শৃঙ্খল ---------- */
+  /* ---------- 7. শব্দ-শৃঙ্খল ---------- */
   var H = null;
   function fl(c) {
     return norm(c.it)[0];
@@ -15865,7 +16137,7 @@ window.rxGoal = function (n) {
     });
   };
 
-  /* ---------- ৮. দৈনিক বস ফাইট ---------- */
+  /* ---------- 8. দৈনিক বস ফাইট ---------- */
   var BS = null,
     BOSS = [
       ['🐉', 'ড্রাগন ভুলো'],
@@ -16006,12 +16278,12 @@ window.rxGoal = function (n) {
       'স্পিড রাশ',
       '⚡',
       'স্পিড রাশ',
-      '৬০ সেকেন্ডের দৌড়। সময় শেষ হওয়ার আগে যত বেশি সম্ভব প্রশ্নের উত্তর দিয়ে পয়েন্ট জমাও।',
+      '60 সেকেন্ডের দৌড়। সময় শেষ হওয়ার আগে যত বেশি সম্ভব প্রশ্নের উত্তর দিয়ে পয়েন্ট জমাও।',
       [
         'ইতালিয়ান শব্দ বা তার বাংলা অর্থ দেখানো হবে।',
-        '৪টি অপশন থেকে সঠিকটি চাপো।',
+        '4টি অপশন থেকে সঠিকটি চাপো।',
         'টানা ঠিক উত্তরে কম্বো বাড়ে এবং প্রতিটি উত্তরে বেশি পয়েন্ট মেলে।',
-        'ভুল হলে কম্বো ০ হয়ে যায়।'
+        'ভুল হলে কম্বো 0 হয়ে যায়।'
       ],
       'দ্রুত কিন্তু ভুল ছাড়া খেললে কম্বো সবচেয়ে বেশি পয়েন্ট দেয়।'
     ],
@@ -16032,7 +16304,7 @@ window.rxGoal = function (n) {
       'সত্য–মিথ্যা',
       '⚖️',
       'সত্য–মিথ্যা ঝড়',
-      '৪৫ সেকেন্ডে অর্থ ঠিক না ভুল তা দ্রুত বিচার করার খেলা।',
+      '45 সেকেন্ডে অর্থ ঠিক না ভুল তা দ্রুত বিচার করার খেলা।',
       [
         'একটি ইতালিয়ান শব্দ ও একটি বাংলা অর্থ একসাথে দেখানো হবে।',
         'অর্থ মিললে “সঠিক”, না মিললে “ভুল” চাপো।',
@@ -16047,8 +16319,8 @@ window.rxGoal = function (n) {
       'কান দিয়ে শেখার খেলা — ইতালিয়ান উচ্চারণ শুনে সঠিক অর্থ চিনতে হবে।',
       [
         'স্পিকার চেপে শব্দটি শোনো (আবার চাপলে আবার শোনা যায়)।',
-        '৪টি বাংলা অর্থ থেকে সঠিকটি বাছাই করো।',
-        'মোট ১০ রাউন্ড।'
+        '4টি বাংলা অর্থ থেকে সঠিকটি বাছাই করো।',
+        'মোট 10 রাউন্ড।'
       ],
       'ভয়েস কাজ না করলে সেটিংসে ইতালিয়ান কণ্ঠ ঠিক করে নাও।'
     ],
@@ -16056,11 +16328,11 @@ window.rxGoal = function (n) {
       'সংখ্যার দৌড়',
       '🔢',
       'সংখ্যার দৌড়',
-      'ইতালিয়ান সংখ্যার নাম চেনার খেলা (১ থেকে ২০০)।',
+      'ইতালিয়ান সংখ্যার নাম চেনার খেলা (1 থেকে 200)।',
       [
         'ইতালিয়ানে লেখা সংখ্যার নাম দেখানো হবে, যেমন “quarantatré”।',
-        '৪টি অঙ্ক থেকে সঠিক সংখ্যাটি চাপো।',
-        'মোট ১০ রাউন্ড, টানা ঠিক উত্তরে কম্বো।'
+        '4টি অঙ্ক থেকে সঠিক সংখ্যাটি চাপো।',
+        'মোট 10 রাউন্ড, টানা ঠিক উত্তরে কম্বো।'
       ],
       'দশক আর একক আলাদা করে ভাবলে সহজ হয়।'
     ],
@@ -16086,7 +16358,7 @@ window.rxGoal = function (n) {
         'বাক্যের শব্দগুলো এলোমেলো থাকবে।',
         'শব্দে চেপে সঠিক ক্রমে বসাও।',
         'যাচাই করে দেখো বাক্যটি ঠিক হয়েছে কি না।',
-        'এ খেলার জন্য অন্তত ২ শব্দের একটি কার্ড লাগে।'
+        'এ খেলার জন্য অন্তত 2 শব্দের একটি কার্ড লাগে।'
       ],
       'বাক্যে কর্তা আগে, ক্রিয়া তার পরে — এই কাঠামো মাথায় রাখো।'
     ],
@@ -16096,7 +16368,7 @@ window.rxGoal = function (n) {
       'ছায়া দ্বৈরথ',
       'নিজের সেরা দৌড়ের “ছায়া”র সাথে রেস। ছায়া ঠিক সেই সময়ে সেই পয়েন্ট পায় যা তুমি আগের সেরা দৌড়ে পেয়েছিলে।',
       [
-        '১২টি প্রশ্নের সঠিক উত্তর বাছাই করো।',
+        '12টি প্রশ্নের সঠিক উত্তর বাছাই করো।',
         'ঠিক উত্তর ও দ্রুত উত্তর — দুইয়েই পয়েন্ট বেশি।',
         'উপরের দুই লেনে তুমি আর ছায়ার অগ্রগতি, নিচে কে কত এগিয়ে তা দেখা যাবে।',
         'ছায়াকে হারালে তোমার এই দৌড়ই নতুন ছায়া হয়ে যাবে।'
@@ -16111,9 +16383,9 @@ window.rxGoal = function (n) {
       [
         'বাংলা অর্থ দেখানো হবে।',
         'মাইক বাটন চেপে শব্দটি ইতালিয়ানে স্পষ্ট করে বলো।',
-        'সঠিক হলে ১০০ পয়েন্ট; না মিললে অ্যাপ কী শুনেছে তা দেখাবে।',
+        'সঠিক হলে 100 পয়েন্ট; না মিললে অ্যাপ কী শুনেছে তা দেখাবে।',
         'আটকে গেলে “উত্তর শোনো” বা “এড়িয়ে যাও” আছে।',
-        'মোট ৮ রাউন্ড।'
+        'মোট 8 রাউন্ড।'
       ],
       'Chrome ব্রাউজার ও মাইকের অনুমতি লাগে। শান্ত জায়গায় খেললে ফল ভালো হয়।'
     ],
@@ -16124,9 +16396,9 @@ window.rxGoal = function (n) {
       'প্রতিটি ডেক একটি রাজ্য। ভালোভাবে শিখলে রাজ্য দখল হয়, না খেললে দখল কমে যায়।',
       [
         'তালিকা থেকে একটি রাজ্যে “আক্রমণ” চাপো।',
-        'ওই ডেকের সবচেয়ে দুর্বল কার্ড থেকে ৫টি প্রশ্ন আসবে।',
-        'প্রতিটি ঠিক উত্তরে দখল ১০% বাড়ে।',
-        'প্রতিদিন দখল প্রায় ৮% করে কমে, তাই নিয়মিত ফিরে এসো।'
+        'ওই ডেকের সবচেয়ে দুর্বল কার্ড থেকে 5টি প্রশ্ন আসবে।',
+        'প্রতিটি ঠিক উত্তরে দখল 10% বাড়ে।',
+        'প্রতিদিন দখল প্রায় 8% করে কমে, তাই নিয়মিত ফিরে এসো।'
       ],
       'সব রাজ্যের মোট দখলই তোমার সেরা স্কোর।'
     ],
@@ -16139,7 +16411,7 @@ window.rxGoal = function (n) {
         'বাংলা অর্থ দেখে ইতালিয়ান লেখাটি দেখো।',
         'এর মধ্যে একটি অক্ষর (বা বাক্যে একটি শব্দ) ভুল।',
         'ভুলটির ওপর চাপো।',
-        'টানা ঠিক ধরলে বোনাস পয়েন্ট। মোট ১০ রাউন্ড।'
+        'টানা ঠিক ধরলে বোনাস পয়েন্ট। মোট 10 রাউন্ড।'
       ],
       'ইতালিয়ানে স্বরবর্ণের ভুল সবচেয়ে বেশি হয়, আগে সেগুলো খেয়াল করো।'
     ],
@@ -16162,9 +16434,9 @@ window.rxGoal = function (n) {
       'টিকটিক বোমা',
       'ফিউজ জ্বলছে! উত্তর দিয়ে সময় বাড়িয়ে বোমা ফাটার আগে যতক্ষণ পারো টিকে থাকো।',
       [
-        '১০ সেকেন্ড দিয়ে শুরু।',
-        'ঠিক উত্তরে +৩ সেকেন্ড (সর্বোচ্চ ১৫)।',
-        'ভুল উত্তরে −৪ সেকেন্ড।',
+        '10 সেকেন্ড দিয়ে শুরু।',
+        'ঠিক উত্তরে +3 সেকেন্ড (সর্বোচ্চ 15)।',
+        'ভুল উত্তরে −4 সেকেন্ড।',
         'সময় শেষ হলে বুম! খেলা শেষ।'
       ],
       'পুরো ধারা না ভেঙে খেললে কম্বো বোনাসও পাবে।'
@@ -16176,9 +16448,9 @@ window.rxGoal = function (n) {
       'ইতালিয়ান বাক্যের একটি শব্দ ফাঁকা। প্রসঙ্গ দেখে সঠিক শব্দটি খুঁজে বসাও।',
       [
         'বাংলা অর্থ থেকে বাক্যের ভাব বোঝো।',
-        'ফাঁকা জায়গায় ৪টি শব্দের কোনটি বসবে বাছাই করো।',
+        'ফাঁকা জায়গায় 4টি শব্দের কোনটি বসবে বাছাই করো।',
         'উত্তর দিলে পুরো বাক্যটি দেখাবে ও শোনাবে।',
-        'এ খেলায় অন্তত ২ শব্দের কার্ড (বাক্য) লাগে।'
+        'এ খেলায় অন্তত 2 শব্দের কার্ড (বাক্য) লাগে।'
       ],
       'প্রসঙ্গসহ শিখলে শব্দ বেশিদিন মনে থাকে।'
     ],
@@ -16190,7 +16462,7 @@ window.rxGoal = function (n) {
       [
         'কম্পিউটার একটি শব্দ বলে।',
         'তার শেষ অক্ষর দিয়ে শুরু হওয়া তোমার কার্ডের একটি শব্দ লেখো।',
-        'প্রতি দফায় ২০ সেকেন্ড; একই শব্দ দুবার চলে না।',
+        'প্রতি দফায় 20 সেকেন্ড; একই শব্দ দুবার চলে না।',
         'কম্পিউটার আটকে গেলে তুমি জেতো; তুমি আটকে গেলে “হার মানলাম” চাপো।'
       ],
       'শৃঙ্খল যত লম্বা, পয়েন্ট তত বেশি।'
@@ -16201,7 +16473,7 @@ window.rxGoal = function (n) {
       'দৈনিক বস ফাইট',
       'রোজ একটি নতুন বস আসে। তোমার সবচেয়ে দুর্বল কার্ডগুলোই তাকে হারানোর অস্ত্র।',
       [
-        'বসের ১০ হিট পয়েন্ট, তোমার ৩টি হৃদয় ❤️।',
+        'বসের 10 হিট পয়েন্ট, তোমার 3টি হৃদয় ❤️।',
         'ঠিক উত্তরে বসকে আঘাত, ভুল উত্তরে একটি হৃদয় যায়।',
         'বস আগে শেষ হলে জয়, হৃদয় আগে শেষ হলে হার।',
         'জয় সেভ থাকে; কাল নতুন বস আসবে।'
@@ -16215,9 +16487,9 @@ window.rxGoal = function (n) {
       'ইতালিয়ান ক্রিয়ার বর্তমান কাল ও passato prossimo-র সঠিক রূপ বেছে নেওয়ার খেলা।',
       [
         'প্রতিবার একটি সর্বনাম (io, tu, lui/lei…) ও একটি ক্রিয়া দেখানো হবে।',
-        '৪টি অপশন থেকে সঠিক রূপটি চাপো।',
-        'মোট ১২টি প্রশ্ন; ভুল হলে ওই ক্রিয়ার পুরো রূপ দেখানো হবে।',
-        'প্রতি সঠিক উত্তরে ১০ পয়েন্ট।'
+        '4টি অপশন থেকে সঠিক রূপটি চাপো।',
+        'মোট 12টি প্রশ্ন; ভুল হলে ওই ক্রিয়ার পুরো রূপ দেখানো হবে।',
+        'প্রতি সঠিক উত্তরে 10 পয়েন্ট।'
       ],
       'passato prossimo-তে essere বা avere — কোন সহকারী ক্রিয়া বসবে সেটাই আসল চাবিকাঠি।'
     ]
@@ -16228,9 +16500,9 @@ window.rxGoal = function (n) {
       'শব্দের আগে il, lo, la, l\' এর কোনটি বসবে তা চেনার খেলা।',
       [
         'একটি ইতালিয়ান শব্দ ফাঁকা আর্টিকলসহ দেখানো হবে।',
-        '৪টি অপশন থেকে সঠিক আর্টিকল বাছাই করো।',
-        'মোট ১২টি প্রশ্ন; ভুল হলে সঠিক রূপ শোনানো হবে।',
-        'প্রতি সঠিক উত্তরে ১০ পয়েন্ট।'
+        '4টি অপশন থেকে সঠিক আর্টিকল বাছাই করো।',
+        'মোট 12টি প্রশ্ন; ভুল হলে সঠিক রূপ শোনানো হবে।',
+        'প্রতি সঠিক উত্তরে 10 পয়েন্ট।'
       ],
       'বেশির ভাগ -o শব্দ পুংলিঙ্গ (il), -a শব্দ স্ত্রীলিঙ্গ (la)। স্বরবর্ণ দিয়ে শুরু হলে l\'।'
     ]
@@ -16243,7 +16515,7 @@ window.rxGoal = function (n) {
         '🔊 চেপে শব্দটি শোনো; বাংলা অর্থ ওপরে দেখানো থাকবে।',
         'ঘরে বানান লিখে “যাচাই” চাপো (Enter-ও চলবে)।',
         'বুঝতে না পারলে “জানি না” চাপো।',
-        'মোট ১০টি কার্ড; প্রতি সঠিক উত্তরে ১০ পয়েন্ট।'
+        'মোট 10টি কার্ড; প্রতি সঠিক উত্তরে 10 পয়েন্ট।'
       ],
       'অ্যাকসেন্ট চিহ্নে ছোট ভুল হলে “প্রায় ঠিক” ধরা হবে, কিন্তু সঠিক বানানটা মিলিয়ে নিও।'
     ]
@@ -16251,11 +16523,11 @@ window.rxGoal = function (n) {
       'টাইম অ্যাটাক রিভিউ',
       '⏱',
       'টাইম অ্যাটাক রিভিউ',
-      '৬০ সেকেন্ডে তোমার due (পুনরায় পড়ার সময় হওয়া) কার্ডগুলো সারার দৌড়।',
+      '60 সেকেন্ডে তোমার due (পুনরায় পড়ার সময় হওয়া) কার্ডগুলো সারার দৌড়।',
       [
         'শব্দ বা অর্থ দেখানো হবে।',
-        '৪টি অপশন থেকে সঠিকটি চাপো।',
-        '৬০ সেকেন্ডে যত বেশি পারো উত্তর দাও।',
+        '4টি অপশন থেকে সঠিকটি চাপো।',
+        '60 সেকেন্ডে যত বেশি পারো উত্তর দাও।',
         'ভুল হলে সঠিক উত্তর দেখানো হবে এবং কার্ড ভুল-খাতায় জমা হবে।'
       ],
       'due কার্ড কম থাকলে সব কার্ড থেকে প্রশ্ন আসবে।'
@@ -16539,7 +16811,6 @@ window.rxGoal = function (n) {
   function cardHTML() {
     var cur = FFL.code();
     return '<div class="card" id="ffLang"><h2>🌐 শেখার ভাষা</h2>'
-      + '<p class="hint">কোন ভাষা শিখবে বেছে নাও। প্রতিটি ভাষার ডেক, কার্ড, গেমের তথ্য, পরিসংখ্যান ও সেটিংস সম্পূর্ণ আলাদা সংরক্ষিত থাকে, একটির ডেটা অন্যটিতে আসে না।</p>'
       + '<div class="ff-lang-opts" role="group" aria-label="শেখার ভাষা">'
       + FFL.order.map(function (c) {
         var p = FFL.packs[c], on = c === cur;
@@ -16663,12 +16934,12 @@ window.rxGoal = function (n) {
   }
   function goal() { return ffGoal(); }
   var BD = [
-    ['first', '🌱', 'প্রথম ১০০ সঠিক', function (s) { return allCorrect() >= 100; }],
-    ['k1', '📚', '১,০০০ সঠিক', function (s) { return allCorrect() >= 1000; }],
-    ['st7', '🔥', '৭ দিন টানা', function (s) { return streakN() >= 7; }],
-    ['st30', '🏆', '৩০ দিন টানা', function (s) { return streakN() >= 30; }],
-    ['w100', '🧠', '১০০ শব্দ আয়ত্ত', function (s) { return s.learned.length >= 100; }],
-    ['fix', '📓', '২০ ভুল শুধরানো', function (s) { return s.cleared >= 20; }],
+    ['first', '🌱', 'প্রথম 100 সঠিক', function (s) { return allCorrect() >= 100; }],
+    ['k1', '📚', '1,000 সঠিক', function (s) { return allCorrect() >= 1000; }],
+    ['st7', '🔥', '7 দিন টানা', function (s) { return streakN() >= 7; }],
+    ['st30', '🏆', '30 দিন টানা', function (s) { return streakN() >= 30; }],
+    ['w100', '🧠', '100 শব্দ আয়ত্ত', function (s) { return s.learned.length >= 100; }],
+    ['fix', '📓', '20 ভুল শুধরানো', function (s) { return s.cleared >= 20; }],
     ['goal', '🎯', 'আজকের লক্ষ্য পূরণ', function (s) { return tot(s.days[dayKey()]) >= goal(); }]
   ];
   [[500, 5000, 10000, 25000, 50000, 100000], '✅', ' সঠিক উত্তর', allCorrect,
@@ -16740,7 +17011,7 @@ window.rxGoal = function (n) {
       if (s.goalBonus !== dayKey() && tot(s.days[dayKey()]) >= goal()) {
         s.goalBonus = dayKey();
         addXp(5);
-        if (window.ffToast) ffToast('🎯 আজকের লক্ষ্য পূরণ! +৫ বোনাস XP');
+        if (window.ffToast) ffToast('🎯 আজকের লক্ষ্য পূরণ! +5 বোনাস XP');
       }
       if (card && card.id) {
         var m = s.miss[card.id];
@@ -16769,11 +17040,11 @@ window.rxGoal = function (n) {
       w.forEach(function (x) { wc += x.correct; wa += x.correct + x.wrong; });
       o += '<div class="xg' + (td >= g ? ' done' : '') + '"><div class="xg-ring" style="--p:' + gp + '"><div><b>' + bn(gp) + '%</b></div></div>'
         + '<div class="xg-txt"><small>🎯 আজকের লক্ষ্য</small><strong>' + bn(td) + ' / ' + bn(g) + '</strong><span>'
-        + (td >= g ? '✅ লক্ষ্য পূরণ হয়েছে' : 'আর ' + bn(g - td) + 'টি প্রশ্ন · পূরণে +৫ XP') + '</span><em>'
-        + esc((D.settings.autoGoal || { }).why || '') + ' · ৭ দিনের সঠিকতা ' + bn(wa ? Math.round(wc * 100 / wa) : 0) + '%</em></div></div>';
+        + (td >= g ? '✅ লক্ষ্য পূরণ হয়েছে' : 'আর ' + bn(g - td) + 'টি প্রশ্ন · পূরণে +5 XP') + '</span><em>'
+        + esc((D.settings.autoGoal || { }).why || '') + ' · 7 দিনের সঠিকতা ' + bn(wa ? Math.round(wc * 100 / wa) : 0) + '%</em></div></div>';
       o += ffLangHtml();
       o += '<div class="xp-stats"><span><b>+' + bn(xpToday()) + '</b>আজকের XP</span><span><b>' + bn(xpWeek())
-        + '</b>৭ দিনের XP</span><span><b>🔥 ' + bn(streakN()) + '</b>দিনের ধারা</span></div>';
+        + '</b>7 দিনের XP</span><span><b>🔥 ' + bn(streakN()) + '</b>দিনের ধারা</span></div>';
       o += '<div class="xp-bds-h"><small>ব্যাজ ' + bn(got) + '/' + bn(BD.length) + '</small></div><div class="xp-bds">'
         + BD.filter(function (b) { return s.badges[b[0]]; }).slice(-4).concat(BD.filter(function (b) { return !s.badges[b[0]]; }).slice(0, 4)).map(function (b) {
           return '<span class="xp-bd' + (s.badges[b[0]] ? ' on' : '') + '" title="' + b[2] + '"><i>' + b[1] + '</i><em>' + b[2] + '</em></span>';
@@ -16815,7 +17086,7 @@ window.rxGoal = function (n) {
   window.mbPage = function () {
     var s = S(), rows = Object.keys(s.miss).map(function (id) { return [byId(id), s.miss[id]]; })
       .filter(function (r) { return r[0]; }).sort(function (a, b) { return b[1].n - a[1].n; });
-    app.innerHTML = '<div class="v27"><h3>📓 ভুল-খাতা</h3><small>যে কার্ডে ভুল হয়েছে — পরপর ৩ বার ঠিক হলে খাতা থেকে বাদ যাবে।</small>'
+    app.innerHTML = '<div class="v27"><h3>📓 ভুল-খাতা</h3><small>যে কার্ডে ভুল হয়েছে — পরপর 3 বার ঠিক হলে খাতা থেকে বাদ যাবে।</small>'
       + (rows.length ? rows.map(function (r) {
         return '<div class="v27-li"><span><b>' + esc(r[0].it) + '</b><br><small>' + esc(r[0].bn) + '</small></span><span>❌ ' + bn(r[1].n) + '</span></div>';
       }).join('') : '<p>🎉 কোনো ভুল জমা নেই!</p>')
@@ -16888,7 +17159,7 @@ window.rxGoal = function (n) {
       if (run > top) top = run;
     });
     if (!act) return '';
-    var b = bc.k.split('-'), bl = new Date(+b[0], +b[1] - 1, +b[2]).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' });
+    var b = bc.k.split('-'), bl = new Date(+b[0], +b[1] - 1, +b[2]).toLocaleDateString('bn-BD-u-nu-latn', { day: 'numeric', month: 'short' });
     function row(l, v) { return '<div class="v27-li"><span>' + l + '</span><b>' + v + '</b></div>'; }
     return '<h4>🏅 সেরা রেকর্ড (সব সময়)</h4>' + row('সর্বোচ্চ ধারা', '🏆 ' + bn(top) + ' দিন')
       + row('একদিনে সবচেয়ে বেশি সঠিক', bn(bc.c) + 'টি · ' + bl) + row('দিনে গড় প্রশ্ন', bn(Math.round(sum / act)) + 'টি');
@@ -16899,8 +17170,8 @@ window.rxGoal = function (n) {
     var mx = Math.max.apply(null, r.map(function (x) { return x.c + x.w; }).concat([g, 1]));
     var wd = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহ', 'শুক্র', 'শনি'];
     var d0 = r[0].d, d1 = r[6].d;
-    function dl(d) { return d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' }); }
-    var title = WKO === 0 ? 'গত ৭ দিন' : WKO === 1 ? 'আগের সপ্তাহ' : bn(WKO) + ' সপ্তাহ আগে';
+    function dl(d) { return d.toLocaleDateString('bn-BD-u-nu-latn', { day: 'numeric', month: 'short' }); }
+    var title = WKO === 0 ? 'গত 7 দিন' : WKO === 1 ? 'আগের সপ্তাহ' : bn(WKO) + ' সপ্তাহ আগে';
     /* ধারা: এই সপ্তাহের শেষ দিন থেকে পেছনে */
     var bars = r.map(function (x) {
       var n = x.c + x.w, today = WKO === 0 && x.k === dayKey();
@@ -16916,13 +17187,13 @@ window.rxGoal = function (n) {
     var wmax = weak.length ? dm[weak[0]] : 1;
     /* মন্তব্য */
     var ins = [];
-    if (!T.n) ins.push('📭 এই সময়ে কোনো প্র্যাকটিস নেই — আজ ৫ মিনিট দিয়ে শুরু করো।');
+    if (!T.n) ins.push('📭 এই সময়ে কোনো প্র্যাকটিস নেই — আজ 5 মিনিট দিয়ে শুরু করো।');
     else {
       if (P.n && T.n > P.n) ins.push('🚀 আগের সপ্তাহের চেয়ে ' + bn(T.n - P.n) + 'টি বেশি প্রশ্ন করেছো!');
       else if (P.n && T.n < P.n) ins.push('📉 আগের সপ্তাহের চেয়ে ' + bn(P.n - T.n) + 'টি কম — রোজ অল্প করে হলেও বসো।');
       if (P.n && T.acc > P.acc) ins.push('🎯 সঠিকতা ' + bn(T.acc - P.acc) + '% বেড়েছে।');
-      if (T.act === 7) ins.push('🔥 পুরো ৭ দিনই সক্রিয় — অসাধারণ ধারাবাহিকতা!');
-      else if (T.act <= 3) ins.push('📅 মাত্র ' + bn(T.act) + ' দিন সক্রিয় ছিলে — লক্ষ্য রাখো অন্তত ৫ দিন।');
+      if (T.act === 7) ins.push('🔥 পুরো 7 দিনই সক্রিয় — অসাধারণ ধারাবাহিকতা!');
+      else if (T.act <= 3) ins.push('📅 মাত্র ' + bn(T.act) + ' দিন সক্রিয় ছিলে — লক্ষ্য রাখো অন্তত 5 দিন।');
       if (T.goal >= 5) ins.push('🏆 ' + bn(T.goal) + ' দিন দৈনিক লক্ষ্য পূরণ হয়েছে।');
       if (T.acc < 60 && T.n >= 20) ins.push('🧩 সঠিকতা কম — ভুল-খাতা রিভিউ করলে দ্রুত উন্নতি হবে।');
     }
@@ -16935,7 +17206,7 @@ window.rxGoal = function (n) {
       + '<div class="wk-big"><b>' + bn(T.acc) + '%</b><span>সঠিকতা</span>' + wkDelta(T.acc - P.acc, '%') + '</div>'
       + '<div class="wk-big"><b>⭐ ' + bn(T.xp) + '</b><span>XP অর্জন</span>' + wkDelta(T.xp - P.xp) + '</div></div>'
       + '<div class="wk-grid"><span><b>✅ ' + bn(T.c) + '</b>সঠিক</span><span><b>❌ ' + bn(T.w) + '</b>ভুল</span><span><b>🧠 ' + bn(T.l) + '</b>নতুন শেখা</span>'
-      + '<span><b>🗂️ ' + bn(T.a) + '</b>কার্ড যোগ</span><span><b>📅 ' + bn(T.act) + '/৭</b>সক্রিয় দিন</span><span><b>🎯 ' + bn(T.goal) + '/৭</b>লক্ষ্য পূরণ</span>'
+      + '<span><b>🗂️ ' + bn(T.a) + '</b>কার্ড যোগ</span><span><b>📅 ' + bn(T.act) + '/7</b>সক্রিয় দিন</span><span><b>🎯 ' + bn(T.goal) + '/7</b>লক্ষ্য পূরণ</span>'
       + '<span><b>🎮 ' + bn(T.g) + '</b>গেম খেলা</span><span><b>🔥 ' + bn(streakN()) + '</b>বর্তমান ধারা</span>'
       + '<span><b>' + (T.best ? bn(T.best.n) : '—') + '</b>সেরা দিন' + (T.best ? ' (' + wd[T.best.d.getDay()] + ')' : '') + '</span></div>'
       + wkRecHtml()
@@ -17109,7 +17380,7 @@ window.rxGoal = function (n) {
     var all = allCards(), now = Date.now(), due = all.filter(function (c) { return (c.lv > 0 || c.rp > 0) && !(c.due > now); });
     if (due.length < 4) due = all;
     run({
-      key: 'attack', title: '⏱ টাইম অ্যাটাক রিভিউ', sub: '৬০ সেকেন্ডে due কার্ডগুলো সারো', time: 60, again: 'ffAttack',
+      key: 'attack', title: '⏱ টাইম অ্যাটাক রিভিউ', sub: '60 সেকেন্ডে due কার্ডগুলো সারো', time: 60, again: 'ffAttack',
       gen: function () {
         var c = pick(due), toIt = Math.random() < .5, a = toIt ? 'it' : 'bn', q = toIt ? 'bn' : 'it',
           w = all.filter(function (x) { return x[a] !== c[a]; }).map(function (x) { return x[a]; });
@@ -17170,7 +17441,7 @@ window.rxGoal = function (n) {
     [['verb', '🔁', 'ক্রিয়ার রূপ', 'বর্তমান ও passato prossimo', 'ffVerb', 0],
      ['art', '🏷️', 'আর্টিকল ও লিঙ্গ', 'il / lo / la / l\'', 'ffArt', 0],
      ['dict', '✍️', 'ডিক্টেশন', 'শুনে ইতালিয়ান টাইপ করো', 'ffDict', 1],
-     ['attack', '⏱', 'টাইম অ্যাটাক রিভিউ', 'due কার্ড ৬০ সেকেন্ডে', 'ffAttack', 4]].forEach(function (x) {
+     ['attack', '⏱', 'টাইম অ্যাটাক রিভিউ', 'due কার্ড 60 সেকেন্ডে', 'ffAttack', 4]].forEach(function (x) {
       var off = n < x[5];
       g.insertAdjacentHTML('beforeend', '<button type="button" class="gm-tile' + (off ? ' gm-off' : '') + '" data-g="' + x[0] + '" onclick="' + x[4]
         + '()"><span>' + x[1] + '</span><b>' + x[2] + '</b><em>' + (b[x[0]] ? 'সেরা: ' + bn(b[x[0]]) + ' পয়েন্ট' : x[3]) + '</em></button>');
@@ -17284,7 +17555,7 @@ window.rxGoal = function (n) {
   function home() { window.homePage(); }
 
   /* ======================================================================
-   * ৪) লিখে অনুশীলন
+   * 4) লিখে অনুশীলন
    * ==================================================================== */
   var WS = { pool: 'due', n: 10 }, WR = null, CUSTOM = null;
   function learnedC(c) { return c.lv > 0 || c.rp > 0; }
@@ -17298,7 +17569,7 @@ window.rxGoal = function (n) {
   }
   window.ffWriteSetup = function () {
     WR = null;
-    var P = [['due', '⏰', 'রিভিশন due'], ['weak', '🩹', 'দুর্বল (লেভেল ০–২)'], ['miss', '📓', 'ভুল-খাতা'], ['all', '🗂️', 'সব কার্ড']];
+    var P = [['due', '⏰', 'রিভিশন due'], ['weak', '🩹', 'দুর্বল (লেভেল 0–2)'], ['miss', '📓', 'ভুল-খাতা'], ['all', '🗂️', 'সব কার্ড']];
     if (CUSTOM && CUSTOM.length) P.push(['custom', '🏷️', 'সার্চ/ট্যাগ থেকে']);
     if (!P.some(function (x) { return x[0] === WS.pool; })) WS.pool = 'all';
     var cnt = poolCards(WS.pool).length;
@@ -17388,7 +17659,7 @@ window.rxGoal = function (n) {
     recordAnswer('flash', ok, c, old === 0 && ok && !hinted);
     if (ok) {
       WR.ok++; WR.combo++; WR.best = Math.max(WR.best, WR.combo);
-      if (WR.combo % 5 === 0 && window.ffAddXp) { ffAddXp(1); ffToast('🔥 ' + bn(WR.combo) + ' কম্বো! +১ বোনাস XP'); }
+      if (WR.combo % 5 === 0 && window.ffAddXp) { ffAddXp(1); ffToast('🔥 ' + bn(WR.combo) + ' কম্বো! +1 বোনাস XP'); }
     } else { WR.combo = 0; WR.wrong.push({ c: c, g: given }); }
     sv();
     ['wrIn', 'wrOk', 'wrHint', 'wrSk'].forEach(function (id) { var e = document.getElementById(id); if (e) e.disabled = true; });
@@ -17435,7 +17706,7 @@ window.rxGoal = function (n) {
   window.wrRetry = function () { wrStart(shuf((window.__wrWrong || []).slice())); };
 
   /* ======================================================================
-   * ৫) রিভিউ ফোরকাস্ট চার্ট (ড্যাশবোর্ড সেকশন)
+   * 5) রিভিউ ফোরকাস্ট চার্ট (ড্যাশবোর্ড সেকশন)
    * ==================================================================== */
   function fcBuckets(n) {
     var now = Date.now(), e = new Date();
@@ -17463,10 +17734,10 @@ window.rxGoal = function (n) {
         + '<em>' + (v && n <= 14 ? bn(v) : '') + '</em><i style="height:' + (v ? Math.max(5, Math.round(v / mx * 100)) : 2) + '%"></i><small>' + lab + '</small></button>';
     }).join('');
     return '<div class="fc-tiles" style="grid-template-columns:repeat(3,1fr)"><span><b>' + bn(b[0]) + '</b>আজ' + (f.over ? ' (' + bn(f.over) + ' বাকি)' : '') + '</span><span><b>' + bn(b[1] || 0) + '</b>আগামীকাল</span>'
-      + '<span><b>' + bn(w7) + '</b>৭ দিনে</span></div>'
+      + '<span><b>' + bn(w7) + '</b>7 দিনে</span></div>'
       + '<div class="fc-chart">' + cols + '</div>'
       + '<div class="fc-leg"><span><i style="background:#ef7777"></i>আজ</span><span><i style="background:#f5a64a"></i>ব্যস্ত দিন</span><span><i style="background:var(--acc)"></i>স্বাভাবিক</span></div>'
-      + '<div class="fc-det" id="fcDet">' + (tot ? '📌 সবচেয়ে ব্যস্ত দিন: <b>' + (pk === 0 ? 'আজ' : FD[fcDay(pk).getDay()] + ', ' + fcDay(pk).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' })) + '</b> (' + bn(b[pk]) + 'টি) · গড় ' + bn(Math.round(avg)) + 'টি/দিন. কোনো বারে চাপ দিলে বিস্তারিত দেখবে।' : '🎉 এই সময়ে কোনো রিভিউ বাকি নেই।') + '</div>'
+      + '<div class="fc-det" id="fcDet">' + (tot ? '📌 সবচেয়ে ব্যস্ত দিন: <b>' + (pk === 0 ? 'আজ' : FD[fcDay(pk).getDay()] + ', ' + fcDay(pk).toLocaleDateString('bn-BD-u-nu-latn', { day: 'numeric', month: 'short' })) + '</b> (' + bn(b[pk]) + 'টি) · গড় ' + bn(Math.round(avg)) + 'টি/দিন. কোনো বারে চাপ দিলে বিস্তারিত দেখবে।' : '🎉 এই সময়ে কোনো রিভিউ বাকি নেই।') + '</div>'
       + (b[0] ? '<button class="btn" style="margin-top:10px" onclick="ffStartDue()">⏰ আজকের রিভিশন শুরু করো (' + bn(b[0]) + ')</button>' : '');
   };
   window.ffFcRange = function (n) {
@@ -17480,21 +17751,21 @@ window.rxGoal = function (n) {
     var f = fcBuckets(n), d = fcDay(i), el = document.getElementById('fcDet');
     if (!el) return;
     document.querySelectorAll('.fc-col').forEach(function (e, k) { e.classList.toggle('sel', k === i); });
-    el.innerHTML = '📅 <b>' + (i === 0 ? 'আজ' : FD[d.getDay()] + ', ' + d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long' })) + '</b> — '
+    el.innerHTML = '📅 <b>' + (i === 0 ? 'আজ' : FD[d.getDay()] + ', ' + d.toLocaleDateString('bn-BD-u-nu-latn', { day: 'numeric', month: 'long' })) + '</b> — '
       + (f.b[i] ? '<b>' + bn(f.b[i]) + 'টি</b> কার্ডের রিভিউ' + (i === 0 && f.over ? ' (' + bn(f.over) + 'টি এখনই বাকি)' : '') : 'কোনো রিভিউ নেই');
   };
 
   /* ======================================================================
-   * ৬) XP পুরস্কার: অ্যাকসেন্ট রঙ, XP বুস্ট, সোনালি ফ্রেম
+   * 6) XP পুরস্কার: অ্যাকসেন্ট রঙ, XP বুস্ট, সোনালি ফ্রেম
    * ==================================================================== */
   var REW = [
     { id: 'blue', lv: 2, ico: '🌊', name: 'সাগর নীল রঙ', t: 'accent', c: '#1c7ed6', dk: '#74c0fc' },
     { id: 'purple', lv: 3, ico: '🔮', name: 'গোধূলি বেগুনি রঙ', t: 'accent', c: '#7048e8', dk: '#b197fc' },
     { id: 'orange', lv: 4, ico: '🌅', name: 'সূর্যাস্ত কমলা রঙ', t: 'accent', c: '#d9480f', dk: '#ffa94d' },
-    { id: 'boost1', lv: 5, ico: '⚡', name: '১.২× XP বুস্ট', t: 'boost', mul: 1.2 },
+    { id: 'boost1', lv: 5, ico: '⚡', name: '1.2× XP বুস্ট', t: 'boost', mul: 1.2 },
     { id: 'rose', lv: 6, ico: '🌸', name: 'গোলাপি রঙ', t: 'accent', c: '#c2255c', dk: '#faa2c1' },
     { id: 'gold', lv: 8, ico: '🏆', name: 'সোনালি রঙ', t: 'accent', c: '#a86b00', dk: '#ffd43b' },
-    { id: 'boost2', lv: 9, ico: '🚀', name: '১.৫× XP বুস্ট', t: 'boost', mul: 1.5 },
+    { id: 'boost2', lv: 9, ico: '🚀', name: '1.5× XP বুস্ট', t: 'boost', mul: 1.5 },
     { id: 'navy', lv: 10, ico: '🌌', name: 'রাজকীয় নেভি রঙ', t: 'accent', c: '#364fc7', dk: '#91a7ff' },
     { id: 'crown', lv: 12, ico: '👑', name: 'সোনালি লেভেল ফ্রেম', t: 'frame' },
     { id: 'teal', lv: 2, ico: '🌿', name: 'টিল রঙ', t: 'accent', c: '#0c8599', dk: '#66d9e8' },
@@ -17503,7 +17774,7 @@ window.rxGoal = function (n) {
     { id: 'indigo', lv: 7, ico: '🫐', name: 'ইন্ডিগো রঙ', t: 'accent', c: '#4263eb', dk: '#91a7ff' },
     { id: 'cocoa', lv: 11, ico: '🍫', name: 'কোকো রঙ', t: 'accent', c: '#8a5a2b', dk: '#e6b17a' },
     { id: 'aurora', lv: 13, ico: '🌠', name: 'অরোরা রঙ', t: 'accent', c: '#099268', dk: '#63e6be' },
-    { id: 'boost3', lv: 13, ico: '💎', name: '২× XP বুস্ট (স্থায়ী)', t: 'boost', mul: 2 },
+    { id: 'boost3', lv: 13, ico: '💎', name: '2× XP বুস্ট (স্থায়ী)', t: 'boost', mul: 2 },
     { id: 'c16', lv: 16, ico: '🌊', name: 'সমুদ্র রঙ', t: 'accent', c: '#1971c2', dk: '#74c0fc' },
     { id: 'c20', lv: 20, ico: '🍇', name: 'বেগুনি রঙ', t: 'accent', c: '#7048e8', dk: '#b197fc' },
     { id: 'c25', lv: 25, ico: '🌸', name: 'গোলাপি রঙ', t: 'accent', c: '#c2255c', dk: '#faa2c1' },
@@ -17577,7 +17848,7 @@ window.rxGoal = function (n) {
   };
 
   /* ======================================================================
-   * ৭) কার্ড সার্চ ও ট্যাগ
+   * 7) কার্ড সার্চ ও ট্যাগ
    * ==================================================================== */
   var SR = { q: '', tag: '', deck: '', lv: '', n: 40 }, SRL = [];
   function tagsOf(c) { return Array.isArray(c.tags) ? c.tags : []; }
@@ -17622,6 +17893,7 @@ window.rxGoal = function (n) {
     return html;
   }
   window.ffSearch = function () {
+    window.__ffSrFrom = (typeof PG !== 'undefined' && PG) || 'home';
     SR.tag = ''; SR.deck = ''; SR.lv = '';
     srPaint();
   };
@@ -17784,7 +18056,7 @@ window.rxGoal = function (n) {
         var id = left[k]; r.st[id] = dayKey();
         out = '🎴 নতুন স্টিকার: <b>' + ST[id][0] + ' ' + ST[id][1] + '</b> (' + RN[ST[id][2]] + ')';
       }
-    } else { r.boostUntil = Math.max(Date.now(), r.boostUntil) + 36e5; out = '⚡ <b>২× XP বুস্ট</b> — ১ ঘণ্টা চালু!'; }
+    } else { r.boostUntil = Math.max(Date.now(), r.boostUntil) + 36e5; out = '⚡ <b>2× XP বুস্ট</b> — 1 ঘণ্টা চালু!'; }
     LAST = window.rwLast = out; sv();
     if (ffLevel() > before && window.ffRewardsOn) ffRewardsOn(ffLevel() + 1);
     rwPage();
@@ -17801,7 +18073,7 @@ window.rxGoal = function (n) {
     var REW = window.__ffRew || [];
     function sec(t) { return '<h4 class="rw-h">' + t + '</h4>'; }
     var h = '<div class="v29"><h3>🎁 পুরস্কার কেন্দ্র</h3><small>লেভেল ' + bn(L) + ' · XP গুণক ' + bn(mul) + '×' + (left ? ' (⚡ ' + bn(left) + ' মিনিট বাকি)' : '') + ' · 🔥 ' + bn(sk) + ' দিন টানা</small>'
-      + '<div class="rw-chest"><div class="rw-cb">🎁</div><div class="rw-ci"><b>' + bn(r.chests) + 'টি চেস্ট</b><small>লেভেল-আপ, দৈনিক লক্ষ্য পূরণ ও প্রতি ৭ দিন টানা অনুশীলনে পাবে</small></div>'
+      + '<div class="rw-chest"><div class="rw-cb">🎁</div><div class="rw-ci"><b>' + bn(r.chests) + 'টি চেস্ট</b><small>লেভেল-আপ, দৈনিক লক্ষ্য পূরণ ও প্রতি 7 দিন টানা অনুশীলনে পাবে</small></div>'
       + '<button class="btn" style="margin:0" ' + (r.chests ? '' : 'disabled') + ' onclick="rwOpen()">খোলো</button></div>'
       + (LAST ? '<div class="rw-res">' + LAST + '</div>' : '')
       + (nx ? '<div class="rw-next">পরের আনলক: ' + nx.ico + ' <b>' + nx.name + '</b> — লেভেল ' + bn(nx.lv) + '-এ</div>' : '<div class="rw-next">🎉 সব স্থায়ী পুরস্কার আনলক!</div>')
@@ -18017,7 +18289,39 @@ window.rxGoal = function (n) {
       document.body.removeChild(x);
     });
   };
-  AppStore.init().then(go, go);
+  AppStore.init().then(go, go).then(function () { try { if (window.ffHideSplash) ffHideSplash(); } catch (e) { } },
+    function () { try { if (window.ffHideSplash) ffHideSplash(); } catch (e) { } });
+})();
+</script>
+<script>
+/* Install banner: Android/desktop Chrome use the native prompt; iOS Safari shows "Add to Home Screen" steps. */
+(function () {
+  function standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+  if (standalone()) return;
+  var dp = null, el = null, ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var dismissed = false; try { dismissed = sessionStorage.getItem('ffInstallDismissed') === '1'; } catch (e) { }
+  var css = document.createElement('style');
+  css.textContent = '#ffInstall{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:99990;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--card,#fff);color:var(--ink,#17251e);border:1px solid var(--line,rgba(0,0,0,.1));box-shadow:0 14px 38px rgba(0,0,0,.28);max-width:520px;margin:0 auto;animation:ffInUp .45s cubic-bezier(.2,.8,.2,1) both}'
+    + '#ffInstall img{width:46px;height:46px;border-radius:12px;flex:0 0 46px}#ffInstall .t{flex:1;min-width:0;line-height:1.35}#ffInstall .t b{display:block;font-size:15px}#ffInstall .t span{font-size:12.5px;opacity:.72}'
+    + '#ffInstall button{font:inherit;cursor:pointer;border:0}#ffInstall .go{padding:10px 18px;border-radius:12px;font-weight:800;background:var(--acc,#087f5b);color:var(--accink,#fff)}#ffInstall .x{background:transparent;color:inherit;opacity:.55;font-size:18px;padding:6px 8px}'
+    + '@keyframes ffInUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}';
+  function hide(remember) { if (el) { el.remove(); el = null; } if (remember) { dismissed = true; try { sessionStorage.setItem('ffInstallDismissed', '1'); } catch (e) { } } }
+  function show() {
+    if (el || dismissed || standalone() || !(dp || ios)) return;
+    if (document.getElementById('ffSplash')) { setTimeout(show, 400); return; }
+    document.head.appendChild(css);
+    el = document.createElement('div'); el.id = 'ffInstall'; el.setAttribute('role', 'dialog');
+    el.innerHTML = '<img src="icon-192.png" alt="">'
+      + '<div class="t"><b>Flash Find ইনস্টল করুন</b><span>' + (dp ? 'হোমস্ক্রিন থেকে চালান — ইন্টারনেট ছাড়াও চলবে' : 'Share বাটন চেপে “Add to Home Screen” বেছে নিন') + '</span></div>'
+      + (dp ? '<button type="button" class="go">ইনস্টল</button>' : '') + '<button type="button" class="x" aria-label="বন্ধ করো">✕</button>';
+    document.body.appendChild(el);
+    var go = el.querySelector('.go'), x = el.querySelector('.x');
+    if (go) go.onclick = function () { var p = dp; dp = null; hide(false); try { p.prompt(); p.userChoice.then(function () { }, function () { }); } catch (e) { } };
+    x.onclick = function () { hide(true); };
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); dp = e; show(); });
+  window.addEventListener('appinstalled', function () { dp = null; hide(false); });
+  if (ios) window.addEventListener('load', function () { setTimeout(show, 1500); });
 })();
 </script>
 <script>try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){});}catch (e) { ffLog(e); }</script>
@@ -18051,10 +18355,10 @@ window.rxGoal = function (n) {
   function missions() {
     var g = G(), d = g.day, w = week();
     return [
-      ['a', '২০টি সঠিক উত্তর', d.ok, 20],
+      ['a', '20টি সঠিক উত্তর', d.ok, 20],
       d.dt ? ['b', bn(d.dt) + 'টি বাকি রিভিউ শেষ করো', d.due, d.dt] : ['b', 'আজকের লক্ষ্য পূরণ করো', sum(X.S().days[d.k]), ffGoal()],
-      d.miss ? ['c', 'ভুল-খাতার শব্দে ৩টি সঠিক উত্তর', d.fix, 3] : ['c', 'সংখ্যা কুইজে ৫টি সঠিক উত্তর', (X.S().days[d.k] || { }).numberCorrect || 0, 5],
-      ['w', 'সাপ্তাহিক: ৫ দিন অনুশীলন', w.n, 5, w.k]
+      d.miss ? ['c', 'ভুল-খাতার শব্দে 3টি সঠিক উত্তর', d.fix, 3] : ['c', 'সংখ্যা কুইজে 5টি সঠিক উত্তর', (X.S().days[d.k] || { }).numberCorrect || 0, 5],
+      ['w', 'সাপ্তাহিক: 5 দিন অনুশীলন', w.n, 5, w.k]
     ];
   }
   function check() {
@@ -18094,7 +18398,7 @@ window.rxGoal = function (n) {
     G().coin += 50;
     var o = document.createElement('div');
     o.className = 'jr-pop';
-    o.innerHTML = '<div><i>🎉</i><h2>লেভেল ' + bn(L) + '</h2><p>+৫০ কয়েন</p><button class="btn">চালিয়ে যাও</button></div>';
+    o.innerHTML = '<div><i>🎉</i><h2>লেভেল ' + bn(L) + '</h2><p>+50 কয়েন</p><button class="btn">চালিয়ে যাও</button></div>';
     o.onclick = function () { o.remove(); };
     document.body.appendChild(o);
   };
@@ -18149,7 +18453,7 @@ window.rxGoal = function (n) {
     var tabs = [['use', '🛡️', 'দরকারি'], ['color', '🎨', 'রঙ'], ['boost', '⚡', 'বুস্ট'], ['frame', '🖼️', 'ফ্রেম']];
     var h = '<div class="sh"><div class="sh-bar"><h3>🛒 দোকান</h3></div>'
       + '<div class="sh-wal"><div class="sh-coin"><small>তোমার কয়েন</small><b>🪙 ' + bn(g.coin) + '</b></div>'
-      + '<div class="sh-chips"><span>🛡️ রক্ষাকবচ <b>' + bn(g.fz) + '/৩</b></span><span>🏅 লেভেল <b>' + bn(L) + '</b></span></div></div>';
+      + '<div class="sh-chips"><span>🛡️ রক্ষাকবচ <b>' + bn(g.fz) + '/3</b></span><span>🏅 লেভেল <b>' + bn(L) + '</b></span></div></div>';
     if (r.chests) h += '<div class="sh-chest"><span class="sh-cb">🎁</span><div><b>' + bn(r.chests) + 'টি চেস্ট আছে</b><small>খুলে দেখো কী পুরস্কার পাও</small></div><button type="button" class="btn" onclick="rwOpen()">খোলো</button></div>';
     if (window.rwLast) h += '<div class="rw-res">' + window.rwLast + '</div>';
     h += '<div class="sh-tabs">' + tabs.map(function (t) {
@@ -18159,7 +18463,7 @@ window.rxGoal = function (n) {
       var subs = { use: '', color: 'অ্যাপের থিম রঙ', boost: 'XP বুস্ট', frame: 'লেভেল রিংয়ের বলয়' };
       h += '<div class="sh-list">' + items.filter(function (it) { return it[3] === SHT; }).map(function (it) {
         var own = g.own[it[0]], fixed = own && (it[3] === 'boost' || it[0] === 'r_crown'), on = own && active(it), ic = it[1].split(' ')[0], nm = it[1].slice(ic.length).trim(),
-          full = it[0] === 'fz' && g.fz >= 3, cant = !own && g.coin < it[2], sub = it[0] === 'fz' ? 'আছে ' + bn(g.fz) + '/৩' : it[0] === 'chest' ? 'র‍্যান্ডম পুরস্কার' : own ? 'কেনা হয়েছে' : cant ? 'আর ' + bn(it[2] - g.coin) + ' কয়েন লাগবে' : (subs[it[3]] || ''),
+          full = it[0] === 'fz' && g.fz >= 3, cant = !own && g.coin < it[2], sub = it[0] === 'fz' ? 'আছে ' + bn(g.fz) + '/3' : it[0] === 'chest' ? 'র‍্যান্ডম পুরস্কার' : own ? 'কেনা হয়েছে' : cant ? 'আর ' + bn(it[2] - g.coin) + ' কয়েন লাগবে' : (subs[it[3]] || ''),
           label = fixed ? '✅ আছে' : own ? (on ? 'চালু ✓' : 'ব্যবহার') : full ? 'পূর্ণ' : '🪙 ' + bn(it[2]),
           dis = fixed || full || cant;
         return '<div class="sh-it' + (on ? ' on' : '') + '"><div class="sh-ic">' + ic + '</div><div class="sh-tx"><b>' + nm + '</b><small>' + sub + '</small></div>'
@@ -18213,7 +18517,7 @@ window.rxGoal = function (n) {
     ffCEFR.forEach(function (c, i) { if (m >= c[0]) cur = i; });
     var albs = ALB.map(function (a) {
       var n = a[2].filter(function (i) { return st[i]; }).length;
-      if (n === a[2].length && !g.done[a[0]]) { g.done[a[0]] = 1; g.coin += 150; ffToast('📔 অ্যালবাম পূর্ণ! +১৫০ কয়েন'); }
+      if (n === a[2].length && !g.done[a[0]]) { g.done[a[0]] = 1; g.coin += 150; ffToast('📔 অ্যালবাম পূর্ণ! +150 কয়েন'); }
       return [a, n];
     });
     function bar(v, t) { return '<div class="jr-mb"><i style="width:' + Math.max(0, Math.min(100, t ? Math.round(v * 100 / t) : 0)) + '%"></i></div>'; }
@@ -18237,7 +18541,7 @@ window.rxGoal = function (n) {
       }).join('') + '</div>';
       var now = 0, best = 0;
       for (var i = 0; i < 365; i++) { var w = 0; for (var j = i; j < i + 7; j++) w += sum(s.days[ago(j)]); if (!i) now = w; best = Math.max(best, w); }
-      h += '<div class="jr-sec"><h4>এই ৭ দিন বনাম সেরা ৭ দিন</h4>' + bar(now, best) + '<div class="jr-wk"><span><b>' + bn(now) + '</b> প্রশ্ন (এখন)</span><span>সেরা <b>' + bn(best) + '</b></span></div>'
+      h += '<div class="jr-sec"><h4>এই 7 দিন বনাম সেরা 7 দিন</h4>' + bar(now, best) + '<div class="jr-wk"><span><b>' + bn(now) + '</b> প্রশ্ন (এখন)</span><span>সেরা <b>' + bn(best) + '</b></span></div>'
         + '<small>' + (now >= best && now ? '🏆 এটাই তোমার সেরা সপ্তাহ!' : 'সেরা ছুঁতে আর ' + bn(best - now) + 'টি প্রশ্ন') + '</small></div>';
     } else if (JRT === 'a') {
       var ok = 0, streakDays = 0;
@@ -18251,7 +18555,7 @@ window.rxGoal = function (n) {
     } else {
       h += '<div class="jr-sec"><h4>স্টিকার অ্যালবাম</h4>' + albs.map(function (x) {
         var a = x[0], n = x[1], full = g.done[a[0]];
-        return '<div class="jr-ab"><div class="jr-mt"><b>' + a[1] + '</b>' + bar(n, a[2].length) + '<small>' + bn(n) + '/' + bn(a[2].length) + ' · পূর্ণ করলে +১৫০ 🪙</small></div>' + (full ? '<span class="jr-ok">✅</span>' : '') + '</div>';
+        return '<div class="jr-ab"><div class="jr-mt"><b>' + a[1] + '</b>' + bar(n, a[2].length) + '<small>' + bn(n) + '/' + bn(a[2].length) + ' · পূর্ণ করলে +150 🪙</small></div>' + (full ? '<span class="jr-ok">✅</span>' : '') + '</div>';
       }).join('') + '<small class="jr-hint">স্টিকার পেতে চেস্ট খোলো।</small></div>';
       h += '<div class="jr-sec"><h4>টাইটেল <span>শুধু XP লেভেলে খোলে</span></h4><div class="jr-tt">' + TT.map(function (t, i) {
         var u = L >= t[0], on = D.settings.title === t[1];
@@ -18336,7 +18640,7 @@ window.rxGoal = function (n) {
       + '<div class="pf-act"><button type="button" onclick="jrPage()"><i>🗺️</i>যাত্রা ও মিশন</button><button type="button" onclick="goPage(\'shop\')"><i>🛒</i>দোকান</button></div>'
       + '<div class="pf-card"><h4>✏️ প্রোফাইল এডিট</h4>'
       + '<label class="pf-f">নাম<input id="meName" maxlength="30" value="' + esc(p.name || '') + '" placeholder="তোমার নাম"></label>'
-      + '<label class="pf-f">নিজের সম্পর্কে / লক্ষ্য<input id="meBio" maxlength="80" value="' + esc(p.bio || '') + '" placeholder="যেমন: ৩ মাসে A2 শেষ করব"></label>'
+      + '<label class="pf-f">নিজের সম্পর্কে / লক্ষ্য<input id="meBio" maxlength="80" value="' + esc(p.bio || '') + '" placeholder="যেমন: 3 মাসে A2 শেষ করব"></label>'
       + '<div class="pf-l">ছবি বেছে নাও</div><div class="pf-pick">' + AV.map(function (a) { return '<button type="button" data-a="' + a + '" class="' + (av === a ? 'on' : '') + '" onclick="meAv(\'' + a + '\')">' + a + '</button>'; }).join('') + '</div>'
       + '<button type="button" class="btn" onclick="meSaveAll()">💾 সেভ করো</button></div></div>';
   };
@@ -18521,7 +18825,7 @@ window.rxGoal = function (n) {
     var d = Math.round((a - b) / 864e5);
     return d <= 0 ? 'আজ' : d === 1 ? 'গতকাল' : bn(d) + ' দিন আগে';
   }
-  /* ---------- ১) সতর্কবার্তা ---------- */
+  /* ---------- 1) সতর্কবার্তা ---------- */
   function alertsHtml() {
     var s = XP.S(), out = '', ch = (s.rw && s.rw.chests) || 0, i, miss = 0, seen = false, d = new Date();
     if (tot(s.days[dayKey()]) === 0) {
@@ -18531,7 +18835,7 @@ window.rxGoal = function (n) {
     if (ch) out += '<button type="button" class="v44-al gift" onclick="goPage(\'shop\')"><span>🎁</span><div>' + bn(ch) + 'টি চেস্ট খোলার অপেক্ষায় আছে</div><b>›</b></button>';
     return out;
   }
-  /* ---------- ২) স্মার্ট CTA ও সাপ্তাহিক ডটস ---------- */
+  /* ---------- 2) স্মার্ট CTA ও সাপ্তাহিক ডটস ---------- */
   function ctaHtml() {
     var now = Date.now(), a = cards(), du = a.filter(function (c) { return c.lv > 0 && !(c.due > now); }).length, nw = a.filter(function (c) { return !c.lv; }).length;
     if (du) return '<button type="button" class="btn v44-cta" onclick="goPage(\'learn\');setTimeout(lnStart,80)">🔁 ' + bn(du) + 'টি রিভিশন শুরু করো</button>';
@@ -18570,7 +18874,7 @@ window.rxGoal = function (n) {
     }
     if (!S().v50fold && window.DASH) { DASH.cfg().fold.copies = 0; S().v50fold = 1; sv(); }
   } catch (e) { ffLog(e); }
-  /* ---------- ৩) গেম পেজ ---------- */
+  /* ---------- 3) গেম পেজ ---------- */
   var CAT = [['all', 'সব'], ['w', 'শব্দ'], ['l', 'শোনা'], ['n', 'সংখ্যা'], ['t', 'লেখা']];
   function catOf(t) {
     return /শুনে|উচ্চারণ|ডিক্টেশন|শোনো/.test(t) ? 'l' : /সংখ্যা/.test(t) ? 'n' : /অক্ষর|বাক্য|টাইপ|ক্রস|ভুল ধরো|লিখে|আর্টিকল/.test(t) ? 't' : 'w';
@@ -18585,7 +18889,7 @@ window.rxGoal = function (n) {
         var k = t.getAttribute('data-g'), e = log[k], em = t.querySelector('em'), x = em && em.textContent.trim();
         t.setAttribute('data-c', catOf(t.textContent));
         if (!em) return;
-        if (x === 'নতুন') em.textContent = e && e.n ? 'খেলেছ ' + bn(e.n) + ' বার · ' + agoTxt(e.l) : 'এখনো খেলোনি · ≈২ মিনিট';
+        if (x === 'নতুন') em.textContent = e && e.n ? 'খেলেছ ' + bn(e.n) + ' বার · ' + agoTxt(e.l) : 'এখনো খেলোনি · ≈2 মিনিট';
         else if (e && e.l && /^সেরা/.test(x)) em.innerHTML = esc(x) + '<br><small>শেষ খেলা: ' + agoTxt(e.l) + '</small>';
         if (!t.classList.contains('gm-off') && (!best || ((e && e.l) || 0) < best[1])) best = [t, (e && e.l) || 0];
       });
@@ -18603,7 +18907,7 @@ window.rxGoal = function (n) {
       });
     } catch (e) { ffLog(e); }
   };
-  /* ---------- ৪) স্মার্ট শেখা ---------- */
+  /* ---------- 4) স্মার্ট শেখা ---------- */
   var _lh = window.lnHome;
   if (_lh) window.lnHome = function () {
     _lh.apply(this, arguments);
@@ -18612,14 +18916,14 @@ window.rxGoal = function (n) {
       if (bar && hint) {
         hint.outerHTML = '<div class="v44-lg">' + [].map.call(bar.querySelectorAll('i'), function (i) {
           return '<span><i style="background:' + i.style.background + '"></i>' + esc(i.getAttribute('title') || '') + '</span>';
-        }).join('') + '</div><div class="hint">লেভেল যত বাড়ে, রিভিশনের ব্যবধান তত বাড়ে (১ থেকে ৬০ দিন)।</div>';
+        }).join('') + '</div><div class="hint">লেভেল যত বাড়ে, রিভিশনের ব্যবধান তত বাড়ে (1 থেকে 60 দিন)।</div>';
       }
       [].forEach.call(app.querySelectorAll('.chip[data-ln]'), function (c) {
         var n = +c.getAttribute('data-ln'); c.innerHTML = bn(n) + 'টি <small class="v44-tm">≈ ' + bn(Math.max(1, Math.round(n / 3))) + ' মি</small>';
       });
     } catch (e) { ffLog(e); }
   };
-  /* ---------- ৫) সোয়াইপ, আর্টিকেল রঙ, রেকর্ডিং, উদাহরণ/রূপভেদ ---------- */
+  /* ---------- 5) সোয়াইপ, আর্টিকেল রঙ, রেকর্ডিং, উদাহরণ/রূপভেদ ---------- */
   var tx = 0, ty = 0;
   document.addEventListener('touchstart', function (e) { var t = e.touches[0]; tx = t.clientX; ty = t.clientY; }, { passive: true });
   document.addEventListener('touchend', function (e) {
@@ -18684,7 +18988,7 @@ window.rxGoal = function (n) {
       var w = document.querySelector('.v44-xw'); if (w) { w.innerHTML = exHtml(c); artWrap(); }
     };
   };
-  /* ---------- ৬) ইফেক্ট: কম্পন, কনফেটি, সেটিংস সুইচ ---------- */
+  /* ---------- 6) ইফেক্ট: কম্পন, কনফেটি, সেটিংস সুইচ ---------- */
   function confetti() {
     if (!fxOn() || (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
     var c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999';
@@ -18807,67 +19111,590 @@ window.rxGoal = function (n) {
     var m = XP.S().miss || { }, a = Object.keys(m).filter(function (k) { return (m[k].n || 0) >= 3; });
     return a.map(byId).filter(Boolean).sort(function (x, y) { return XP.S().miss[y.id].n - XP.S().miss[x.id].n; });
   }
-  window.ffMn = function (id, v) { var c = byId(id); if (c) { c.mn = v; sv(); } };
-  window.ffLeech = function () {
-    var a = leeches();
-    app.innerHTML = '<div class="v45q"><div class="sh-bar"><button class="chip" onclick="goPage(\'games\')">← গেম</button><h3>🩹 জেদি শব্দ</h3></div>'
-      + '<div class="hint">যে শব্দগুলো ৩ বা তার বেশিবার ভুল হয়েছে। নিচে নিজের স্মৃতি-কৌশল লিখে রাখো।</div>'
-      + (a.length ? '<button class="btn" onclick="ffLeechGo()">▶ এগুলো নিয়ে সেশন (' + bn(a.length) + ')</button>' : '<div class="card">🎉 কোনো জেদি শব্দ নেই!</div>')
-      + a.map(function (c) {
-        return '<div class="card v45-lc"><div><strong lang="it">' + esc(c.it) + '</strong> <small>ভুল ×' + bn(XP.S().miss[c.id].n) + '</small></div><div>' + esc(c.bn) + '</div>'
-          + '<input type="text" placeholder="💡 স্মৃতি-কৌশল লেখো" value="' + esc(c.mn || '') + '" oninput="ffMn(\'' + c.id + '\',this.value)"></div>';
-      }).join('') + '</div>';
-    window.scrollTo(0, 0);
-  };
-  window.ffLeechGo = function () {
-    var go = function () {
-      qRun('🩹 জেদি শব্দ', shuf(leeches()).slice(0, 15).map(function (c) {
-        var r = opts(c, 'bn', 4);
-        return { p: '<span class="v45-big" lang="it">' + esc(c.it) + '</span>', say: c.it, o: r[0], k: r[1], card: c, e: c.mn ? '💡 ' + esc(c.mn) : '' };
-      }), 'ffLeech');
+  /* ---------- কথোপকথন (ডুওলিঙ্গো স্টাইল; নিজের হাতে যোগ/এডিট/মোছা যায়) ---------- */
+  var CVC = ['#58a700', '#1cb0f6', '#ce82ff', '#ff9600', '#ff4b4b', '#00cd9c'];
+  var CE = null, CEI = -1, CED = false, P = null, CQ = '', CVH = 0, CVSK = 0;
+  var PRAISE = ['দারুণ!', 'চমৎকার!', 'একদম ঠিক!', 'ভালো করছ!', 'অসাধারণ!'];
+  function CV() {
+    var s = S(); if (!Array.isArray(s.convos)) s.convos = [];
+    s.convos.forEach(function (c) {
+      if (!Array.isArray(c.lines)) c.lines = [];
+      if (!c.a || typeof c.a !== 'object') c.a = { n: '', e: '🧑' };
+      if (!c.b || typeof c.b !== 'object') c.b = { n: '', e: '🙂' };
+    });
+    return s.convos;
+  }
+  function RES() { var s = S(); if (!s.cvRes || typeof s.cvRes !== 'object' || Array.isArray(s.cvRes)) s.cvRes = {}; return s.cvRes; }
+  function cvCol(c, i) { return CVC[(c.ci != null ? c.ci : i) % CVC.length]; }
+  function cvNorm(s) { return String(s).toLowerCase().replace(/[.,!?;:¿¡"“”]/g, '').replace(/\s+/g, ' ').trim(); }
+  function cvToast(m) {
+    var t = document.getElementById('cvToast');
+    if (!t) { t = document.createElement('div'); t.id = 'cvToast'; t.className = 'cv-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('on'); }, 2600);
+  }
+  /* নিজস্ব ডায়ালগ (ফুল-স্ক্রিনের ওপরেই দেখায়) */
+  function cvAsk(msg, btns) {
+    var o = document.getElementById('cvDlg'); if (o) o.remove();
+    o = document.createElement('div'); o.id = 'cvDlg'; o.className = 'cv-dlg'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
+    o.innerHTML = '<div class="cv-dbox"><p>' + esc(msg) + '</p>' + btns.map(function (b, i) { return '<button type="button" class="cv-go ' + (b.k || '') + '" data-i="' + i + '">' + esc(b.t) + '</button>'; }).join('') + '</div>';
+    document.body.appendChild(o);
+    o.onclick = function (e) {
+      var b = e.target.closest && e.target.closest('button[data-i]');
+      if (b) { o.remove(); var f = btns[+b.getAttribute('data-i')].f; if (f) f(); } else if (e.target === o) { o.remove(); if (btns.cancel) btns.cancel(); }
     };
-    go(); if (Q) Q.re = go;
+    return o;
+  }
+  function cvBar(pct) {
+    var p = Math.max(0, Math.min(100, pct));
+    return '<div class="cv-pg"><i style="width:' + p + '%;background-size:' + Math.round(10000 / Math.max(p, 8)) + '% 100%"></i></div>';
+  }
+  function cvLayer(html) {
+    var o = document.getElementById('cvFull');
+    if (!o) { o = document.createElement('div'); o.id = 'cvFull'; o.className = 'cv-full'; document.body.appendChild(o); cvPush(); var fb = document.getElementById('fabAdd'); if (fb) fb.style.display = 'none'; }
+    o.innerHTML = html; return o;
+  }
+  function cvRemove() {
+    var o = document.getElementById('cvFull'); if (o) o.remove();
+    var d = document.getElementById('cvDlg'); if (d) d.remove();
+    if (CVH) { CVH = 0; CVSK = 1; try { history.back(); } catch (e) { CVSK = 0; } }
+    try { updateFab(); } catch (e) { ffLog(e); }
+  }
+  function cvPush() { if (!CVH) { try { history.pushState({ cv: 1 }, ''); CVH = 1; } catch (e) { ffLog(e); } } }
+  /* ফোনের ব্যাক বোতাম / সোয়াইপ-ব্যাক */
+  window.addEventListener('popstate', function () {
+    if (CVSK) { CVSK = 0; return; }
+    if (!document.getElementById('cvFull') || !CVH) return;
+    CVH = 0; cvPush();
+    if (P) ffCvExit(); else if (CE) ffCvEdClose(); else ffCvClose();
+  });
+  /* অ্যাপ-ব্যাপী ব্যাক হ্যান্ডলার এখান থেকে কথোপকথনের ওপরের স্তর বন্ধ করে */
+  window.ffCvBack = function () {
+    var d = document.getElementById('cvDlg'); if (d) { d.remove(); return true; }
+    if (!document.getElementById('cvFull')) return false;
+    CVH = 0;
+    if (P) ffCvExit(); else if (CE) ffCvEdClose(); else ffCvClose();
+    return true;
   };
-  /* ---------- ফাঁকা পূরণ ---------- */
-  window.ffCloze = function () {
-    var go = function () {
-      var it = [];
-      shuf(cards()).forEach(function (c) {
-        if (!c.ex || !c.it || it.length >= 10) return;
-        var re = new RegExp(c.it.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'); if (!re.test(c.ex)) return;
-        var r = opts(c, 'it', 4);
-        it.push({ p: '<div lang="it">' + esc(c.ex).replace(new RegExp(c.it.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '<b class="v45-bl">_____</b>') + '</div><small>' + esc(c.bn) + '</small>', o: r[0], k: r[1], ol: 'it', card: c, e: '✅ ' + esc(c.ex) });
-      });
-      if (!it.length) { ffToast('কার্ডে উদাহরণ বাক্য যোগ করো (প্র্যাকটিসে ✏️ উদাহরণ/রূপভেদ)'); return; }
-      qRun('🧩 ফাঁকা পূরণ', it, 'gamesPage');
-    };
-    go(); if (Q) Q.re = go;
-  };
-  /* ---------- কথোপকথন ---------- */
-  var SC = [
-    ['🍝 রেস্তোরাঁ', [['Buonasera! Un tavolo per quanti?', 'শুভ সন্ধ্যা! কয়জনের টেবিল?', ['Per due, per favore.', 'Sono di Roma.', 'Il conto, grazie.'], 'দুজনের জন্য, দয়া করে।'],
-      ['Cosa desidera da bere?', 'পানীয় হিসেবে কী নেবেন?', ['Un\'acqua naturale, grazie.', 'Ho trenta anni.', 'Dov\'è il bagno?'], 'একটা সাধারণ পানি, ধন্যবাদ।'],
-      ['Pronto per ordinare?', 'অর্ডার দিতে প্রস্তুত?', ['Sì, prendo la pizza margherita.', 'No, grazie, sto bene.', 'Arrivederci!'], 'হ্যাঁ, আমি মার্গারিটা পিৎজা নেব।']]],
-    ['🏨 হোটেল', [['Buongiorno, ha una prenotazione?', 'সুপ্রভাত, আপনার কি বুকিং আছে?', ['Sì, a nome Rossi.', 'Mi piace il caffè.', 'Domani piove.'], 'হ্যাঁ, রসি নামে।'],
-      ['Per quante notti?', 'কত রাতের জন্য?', ['Per tre notti.', 'Ho una sorella.', 'Non ho fame.'], 'তিন রাতের জন্য।'],
-      ['Ecco la chiave. Camera 204.', 'এই নিন চাবি। ২০৪ নম্বর রুম।', ['Grazie mille!', 'Buon compleanno!', 'Un caffè, per favore.'], 'অনেক ধন্যবাদ!']]],
-    ['🧭 পথ জিজ্ঞাসা', [['Posso aiutarla?', 'আমি কি সাহায্য করতে পারি?', ['Sì, cerco la stazione.', 'No, sono vegetariano.', 'Ho fame.'], 'হ্যাঁ, আমি স্টেশন খুঁজছি।'],
-      ['Vada dritto e poi giri a destra.', 'সোজা যান, তারপর ডানে ঘুরুন।', ['Grazie, è lontano?', 'Mi chiamo Luca.', 'Il gelato è buono.'], 'ধন্যবাদ, এটা কি দূরে?'],
-      ['No, cinque minuti a piedi.', 'না, হেঁটে পাঁচ মিনিট।', ['Perfetto, grazie e buona giornata!', 'Ho un cane.', 'Sono stanco di lei.'], 'দারুণ, ধন্যবাদ, আপনার দিনটি ভালো কাটুক!']]]
-  ];
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.getElementById('cvFull') && !document.getElementById('cvDlg')) { if (P) ffCvExit(); else if (CE) ffCvEdClose(); else ffCvClose(); }
+  });
+
+  /* ----- আপডেট সারাংশ ও রং ----- */
+  function cvPc(p) { p = Math.max(0, Math.min(100, +p || 0)); return 'hsl(' + Math.round(p * 1.25) + ' 78% 44%)'; }
+  function cvAgo(t) {
+    if (!t) return '';
+    var a = new Date(), b = new Date(t); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0);
+    var n = Math.round((a - b) / 864e5);
+    if (n <= 0) return 'আজ'; if (n === 1) return 'গতকাল'; if (n < 30) return bn(n) + ' দিন আগে';
+    if (n < 365) return bn(Math.floor(n / 30)) + ' মাস আগে'; return bn(Math.floor(n / 365)) + ' বছর আগে';
+  }
+  function cvSummary() {
+    var L = CV(), R = RES(), tot = L.length, done = 0, all = 0, lines = 0, sum = 0, full = 0, paused = -1, fresh = -1, lastT = 0, nx = null;
+    if (!tot) return '';
+    L.forEach(function (c, i) {
+      all += c.best || 0; lines += c.lines.length;
+      if (c.done) { done++; sum += c.best || 0; if ((c.best || 0) >= 100) full++; if (c.last > lastT) lastT = c.last; } else if (fresh < 0 && c.lines.length) fresh = i;
+      if (R[c.id] && paused < 0) paused = i;
+    });
+    var ov = Math.round(all / tot), avg = done ? Math.round(sum / done) : 0;
+    if (paused >= 0) nx = { i: paused, b: '▶ চালিয়ে যাও' }; else if (fresh >= 0) nx = { i: fresh, b: 'শুরু করো' };
+    var rc = ov ? cvPc(ov) : 'var(--mut)';
+    return '<section class="cv-sum" style="--rc:' + rc + ';--p:' + ov + '%" aria-label="কথোপকথনের সারাংশ"><div class="cv-sum-t">'
+      + '<div class="cv-sr"><span><i>' + bn(ov) + '<sup>%</sup></i></span></div>'
+      + '<div class="cv-sum-i"><small>শেখার অগ্রগতি</small><b>' + bn(done) + '<i>/' + bn(tot) + '</i> অনুশীলিত</b><span>' + (lastT ? 'সর্বশেষ অনুশীলন · ' + cvAgo(lastT) : 'এখনও অনুশীলন শুরু হয়নি') + '</span></div>'
+      + (nx ? '<button type="button" class="cv-sum-b" onclick="ffCvTap(' + nx.i + ')" aria-label="' + esc(nx.b) + '"><span>' + nx.b + '</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>' : '')
+      + '</div><div class="cv-sum-s">'
+      + '<div><em><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></em><b>' + bn(lines) + '</b><span>মোট লাইন</span></div>'
+      + '<div><em><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></em><b style="color:' + (done ? cvPc(avg) : 'inherit') + '">' + (done ? bn(avg) + '%' : '—') + '</b><span>গড় স্কোর</span></div>'
+      + '<div><em><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg></em><b>' + bn(full) + '</b><span>পূর্ণ স্কোর</span></div>'
+      + '</div></section>';
+  }
+
+  /* ----- তালিকা ----- */
+  function cvRow(c, i) {
+    var r = RES()[c.id], pc = c.best || 0;
+    var side = r ? '<span class="cv-pill go">▶ ' + bn(r.shown.length) + '/' + bn(c.lines.length) + '</span>' : (c.done ? '<span class="cv-pill' + (pc === 100 ? ' ok' : '') + '" style="color:' + cvPc(pc) + ';border-color:' + cvPc(pc) + '">' + bn(pc) + '%</span>' : '');
+    return '<div class="cv-card" data-i="' + i + '" style="--cc:' + cvCol(c, i) + ';--p:' + pc + '%;--rc:' + (pc ? cvPc(pc) : 'var(--line)') + '" role="button" tabindex="0" onclick="ffCvTap(' + i + ')" onkeydown="if(event.key===\'Enter\')ffCvTap(' + i + ')">'
+      + '<div class="cv-ring rw"><div class="cv-ico">' + esc(c.ic || '💬') + '</div></div>'
+      + '<div class="cv-info"><div class="cv-t" lang="it">' + esc(c.it) + '</div>' + (c.bn ? '<div class="cv-s">' + esc(c.bn) + '</div>' : '') + '<div class="cv-m">' + bn(c.lines.length) + 'টি লাইন</div></div>'
+      + '<div class="cv-side">' + side + '<button type="button" class="cv-ed" aria-label="এডিট" onclick="event.stopPropagation();ffCvEdit(' + i + ')">✎</button></div></div>';
+  }
+  function cvGridHtml() {
+    var L = CV(), q = CQ.trim().toLowerCase(), secs = [], map = {};
+    L.forEach(function (c, i) {
+      if (q && (c.it + ' ' + c.bn + ' ' + (c.sec || '')).toLowerCase().indexOf(q) < 0) return;
+      var k = (c.sec || '').trim(); if (!map[k]) { map[k] = []; secs.push(k); } map[k].push(i);
+    });
+    if (!secs.length) return '<div class="cv-empty">কিছু পাওয়া যায়নি।</div>';
+    var named = secs.some(function (k) { return k; });
+    return secs.map(function (k) {
+      return (named ? '<div class="cv-sl"><span>' + esc(k || 'অন্যান্য') + '</span></div>' : '')
+        + '<div class="cv-list">' + map[k].map(function (i) { return cvRow(L[i], i); }).join('') + '</div>';
+    }).join('');
+  }
   window.ffChat = function () {
-    app.innerHTML = '<div class="v45q"><div class="sh-bar"><h3>💬 কথোপকথন</h3></div><div class="hint">একটি পরিস্থিতি বেছে নাও। অ্যাপ বলবে, তুমি সঠিক উত্তর বাছবে।</div>'
-      + SC.map(function (s, i) { return '<button class="btn alt" style="text-align:left" onclick="ffChat2(' + i + ')">' + s[0] + ' · ' + bn(s[1].length) + 'টি পর্ব</button>'; }).join('') + '</div>';
+    var L = CV();
+    app.innerHTML = '<div class="cv-home"><div class="sh-bar"><h3>💬 কথোপকথন</h3></div>'
+      + cvSummary()
+      + (L.length >= 2 ? '<div class="cv-hint">☝ কার্ড লং প্রেস করে ধরে উপরে-নিচে টেনে অবস্থান বদলাও</div>' : '')
+      + (L.length >= 5 ? '<input type="search" class="cv-search" placeholder="🔍 খুঁজুন…" value="' + esc(CQ) + '" oninput="ffCvQ(this.value)" aria-label="খুঁজুন">' : '')
+      + (L.length ? '<div id="cvGrid">' + cvGridHtml() + '</div>' : '<div class="cv-blank"><div class="cv-blank-i">💬</div><b>কোনো কথোপকথন নেই</b><span>নিচের ডান কোণের ＋ বোতাম চেপে প্রথম কথোপকথন যোগ করো।</span></div>')
+      + '</div>';
   };
-  window.ffChat2 = function (i) {
-    var go = function () {
-      qRun(SC[i][0], SC[i][1].map(function (t) {
-        var o = shuf(t[2]);
-        return { p: '<div class="v45-say" lang="it">' + esc(t[0]) + '</div><small>' + esc(t[1]) + '</small>', say: t[0], o: o, k: o.indexOf(t[2][0]), ol: 'it', e: '✅ ' + esc(t[3]) };
-      }), 'ffChat');
+  /* নিচের ＋ বোতাম: কথোপকথন পেজে সরাসরি নতুন কথোপকথন খোলে */
+  var _hfCv = window.handleFabClick;
+  window.handleFabClick = function () {
+    if (PG === 'chat') { try { closeFabMenu(); } catch (e) { ffLog(e); } ffCvNew(); return; }
+    return _hfCv.apply(this, arguments);
+  };
+  window.ffCvQ = function (v) { CQ = v; var g = document.getElementById('cvGrid'); if (g) g.innerHTML = cvGridHtml(); };
+  window.ffCvTap = function (i) {
+    var c = CV()[i]; if (!c) return;
+    var r = RES()[c.id];
+    if (r) cvAsk('আগের সেশন ' + bn(r.shown.length) + '/' + bn(c.lines.length) + ' লাইনে থেমে আছে।', [
+      { t: '▶ চালিয়ে যাও', f: function () { ffCvPlay(i, 0); } },
+      { t: 'নতুন করে শুরু', k: 'cv-alt', f: function () { ffCvPlay(i, 1); } }]);
+    else ffCvPlay(i, 1);
+  };
+
+  /* ----- লং প্রেস করে অবস্থান বদলানো ----- */
+  var DG = null, CVDRAG = 0, _cvTap = window.ffCvTap;
+  window.ffCvTap = function (i) { if (Date.now() - CVDRAG < 500) return; return _cvTap(i); };
+  function cvScroller(el) {
+    var n = el.parentNode;
+    while (n && n !== document.body && n.nodeType === 1) {
+      var o = getComputedStyle(n).overflowY;
+      if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+      n = n.parentNode;
+    }
+    return document.scrollingElement || document.documentElement;
+  }
+  function cvDgMove() {
+    if (!DG || !DG.on) return;
+    var c = DG.card, list = DG.list, g = 0, y, r, sb;
+    c.style.transform = 'none';
+    y = DG.y - DG.gy + DG.h / 2;
+    while (g++ < 6 && (sb = c.previousElementSibling)) { r = sb.getBoundingClientRect(); if (y < r.top + r.height / 2) list.insertBefore(c, sb); else break; }
+    g = 0;
+    while (g++ < 6 && (sb = c.nextElementSibling)) { r = sb.getBoundingClientRect(); if (y > r.top + r.height / 2) list.insertBefore(sb, c); else break; }
+    c.style.transform = 'translateY(' + Math.round(DG.y - DG.gy - c.getBoundingClientRect().top) + 'px) scale(1.02)';
+  }
+  function cvDgLoop() {
+    if (!DG || !DG.on) return;
+    var h = window.innerHeight, z = 90, v = 0;
+    if (DG.y < z + 40) v = -Math.ceil((z + 40 - DG.y) / 6); else if (DG.y > h - z) v = Math.ceil((DG.y - (h - z)) / 6);
+    v = Math.max(-18, Math.min(18, v));
+    if (v) { DG.sc.scrollTop += v; cvDgMove(); }
+    DG.raf = requestAnimationFrame(cvDgLoop);
+  }
+  function cvDgStart() {
+    if (!DG) return;
+    var c = DG.card, r = c.getBoundingClientRect();
+    DG.on = true; DG.gy = DG.y - r.top; DG.h = r.height;
+    DG.orig = [].map.call(DG.list.children, function (el) { return +el.getAttribute('data-i'); });
+    c.classList.add('cv-drag'); DG.list.classList.add('cv-sorting'); document.body.classList.add('cv-nosel');
+    try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) { }
+    cvDgMove(); DG.raf = requestAnimationFrame(cvDgLoop);
+  }
+  function cvDgEnd() {
+    if (!DG) return;
+    var d = DG; DG = null; clearTimeout(d.t); cancelAnimationFrame(d.raf);
+    if (!d.on) return;
+    d.card.classList.remove('cv-drag'); d.card.style.transform = ''; d.list.classList.remove('cv-sorting'); document.body.classList.remove('cv-nosel');
+    CVDRAG = Date.now();
+    var ids = [].map.call(d.list.children, function (el) { return +el.getAttribute('data-i'); });
+    if (!ids.some(function (v, k) { return v !== d.orig[k]; })) return;
+    var L = CV(), items = ids.map(function (i) { return L[i]; });
+    d.orig.forEach(function (slot, k) { L[slot] = items[k]; });
+    sv();
+    var g = document.getElementById('cvGrid'); if (g) g.innerHTML = cvGridHtml();
+    cvToast('অবস্থান বদলানো হয়েছে');
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var card = e.target.closest && e.target.closest('.cv-card');
+    if (!card || e.target.closest('.cv-ed') || document.getElementById('cvFull')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (CQ.trim()) return;
+    var list = card.parentNode; if (!list || list.children.length < 2) return;
+    if (DG) cvDgEnd();
+    DG = { card: card, list: list, x0: e.clientX, y0: e.clientY, y: e.clientY, on: false, sc: cvScroller(card), raf: 0 };
+    DG.t = setTimeout(cvDgStart, 380);
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!DG) return;
+    DG.y = e.clientY;
+    if (!DG.on) { if (Math.abs(e.clientX - DG.x0) > 9 || Math.abs(e.clientY - DG.y0) > 9) { clearTimeout(DG.t); DG = null; } return; }
+    cvDgMove();
+  });
+  document.addEventListener('pointerup', cvDgEnd);
+  document.addEventListener('pointercancel', cvDgEnd);
+  document.addEventListener('touchmove', function (e) { if (DG && DG.on && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('.cv-card')) e.preventDefault(); });
+
+  /* ----- প্লে ----- */
+  window.ffCvPlay = function (i, fresh) {
+    var c = CV()[i]; if (!c) return;
+    if (!c.lines.length) { cvToast('আগে কিছু লাইন যোগ করো'); ffCvEdit(i); return; }
+    var r = RES()[c.id];
+    P = { i: i, c: c, n: 0, ok: 0, q: 0, shown: [], mode: 'cont', ask: null, last: null, cs: 0, miss: [], redo: [], phase: 'main', tries: {}, xp: 0 };
+    if (r && !fresh) { ['n', 'ok', 'q', 'cs', 'phase', 'xp'].forEach(function (k) { if (r[k] != null) P[k] = r[k]; }); P.shown = r.shown.slice(); P.miss = (r.miss || []).slice(); P.redo = (r.redo || []).slice(); P.tries = r.tries || {}; }
+    else if (r) { delete RES()[c.id]; sv(); }
+    cvNext();
+  };
+  function cvOpts(l) {
+    var wr = shuf((l.wr || []).filter(function (x) { return x && x !== l.it; })).slice(0, 3);
+    if (wr.length < 2) {
+      var pool = [];
+      CV().forEach(function (c) { c.lines.forEach(function (x) { if (x.it && x.it !== l.it && wr.indexOf(x.it) < 0 && pool.indexOf(x.it) < 0) pool.push(x.it); }); });
+      pool = shuf(pool); while (wr.length < 2 && pool.length) wr.push(pool.shift());
+    }
+    return wr.length ? shuf(wr.concat([l.it])) : [];
+  }
+  function cvMeanOpts(l) {
+    var pool = [];
+    CV().forEach(function (c) { c.lines.forEach(function (x) { if (x.bn && x.bn !== l.bn && pool.indexOf(x.bn) < 0) pool.push(x.bn); }); });
+    pool = shuf(pool).slice(0, 2); return pool.length >= 1 ? shuf(pool.concat([l.bn])) : [];
+  }
+  function cvOrder(l, c) {
+    var words = l.it.split(/\s+/).filter(Boolean), extra = [];
+    var other = []; c.lines.forEach(function (x) { if (x !== l) x.it.split(/\s+/).forEach(function (w) { if (w && words.indexOf(w) < 0 && other.indexOf(w) < 0) other.push(w); }); });
+    extra = shuf(other).slice(0, words.length > 4 ? 2 : 1);
+    var bank = shuf(words.concat(extra)).map(function (w, i) { return { w: w, id: i }; });
+    return { t: 'order', i: c.lines.indexOf(l), words: words, bank: bank, ans: [] };
+  }
+  function cvBuildAsk(idx, forceType) {
+    var l = P.c.lines[idx], mode = P.c.mode || 'mix', wc = l.it.split(/\s+/).filter(Boolean).length, t;
+    if (forceType) t = forceType;
+    else if (mode === 'order') t = (wc >= 3 && l.bn) ? 'order' : 'choice';
+    else if (mode === 'choice') t = 'choice';
+    else t = (wc >= 3 && l.bn && Math.random() < .5) ? 'order' : 'choice';
+    if (t === 'order') return cvOrder(l, P.c);
+    var o = cvOpts(l); if (o.length < 2) return null;
+    return { t: 'choice', i: idx, o: o, k: o.indexOf(l.it) };
+  }
+  function cvSay(t, auto) {
+    if (auto && S().cvAuto === 0) return;
+    var old = V.rate; try { if (S().cvSlow) V.rate = .55; speak(t); } catch (e) { ffLog(e); } finally { V.rate = old; }
+  }
+  function cvNext() {
+    var L = P.c.lines, mode = P.c.mode || 'mix';
+    P.ask = null; P.last = null;
+    if (P.phase === 'redo') {
+      if (!P.redo.length) { cvDone(); return; }
+      var ra = cvBuildAsk(P.redo.shift(), null); if (!ra) { cvNext(); return; }
+      P.ask = ra; P.mode = 'ask'; cvDraw(); return;
+    }
+    if (P.n >= L.length) {
+      if (P.miss.length) { P.phase = 'redo'; P.redo = P.miss.slice(); P.miss = []; P.mode = 'redoin'; cvDraw(); return; }
+      cvDone(); return;
+    }
+    var l = L[P.n];
+    if (l.w === 'b' && mode !== 'read') {
+      var a = cvBuildAsk(P.n, null);
+      if (a) { P.ask = a; P.mode = 'ask'; cvDraw(); return; }
+    }
+    var idx = P.n; P.shown.push(idx); P.n++;
+    if (l.w === 'a' && mode === 'mix' && l.bn && Math.random() < .35) {
+      var mo = cvMeanOpts(l);
+      if (mo.length >= 2) { P.ask = { t: 'mean', i: idx, o: mo, k: mo.indexOf(l.bn) }; P.mode = 'ask'; cvDraw(); cvSay(l.it, true); return; }
+    }
+    P.mode = 'cont'; cvDraw(); cvSay(l.it, true);
+  }
+  var CVSPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+  function cvBub(c, l, idx, nw, dl) {
+    var me = l.w === 'b', ch = me ? c.b : c.a;
+    return '<div class="cv-row' + (me ? ' me' : '') + (nw ? ' nw' : '') + '"' + (nw && dl > 0 ? ' style="--d:' + (Math.min(dl, 4) * 0.09).toFixed(2) + 's"' : '') + '><div class="cv-av">' + esc(ch.e || (me ? '🙂' : '🧑')) + '</div><div class="cv-bw"><div class="cv-who">' + esc(ch.n) + '</div>'
+      + '<div class="cv-bub" role="button" tabindex="0" onclick="ffCvSay(' + idx + ')"><div class="cv-it" lang="it">' + esc(l.it) + '</div>'
+      + ((l.pr || l.bn) ? '<div class="cv-sub">' + (l.pr ? '<div class="cv-pr">' + esc(l.pr) + '</div>' : '') + (l.bn ? '<div class="cv-bn">' + esc(l.bn) + '</div>' : '') + '</div>' : '')
+      + '<span class="cv-spk" aria-hidden="true">' + CVSPK + '</span></div></div></div>';
+  }
+  function cvAskBody(c, a) {
+    var l = c.lines[a.i];
+    if (a.t === 'order') {
+      var used = {}; a.ans.forEach(function (id) { used[id] = 1; });
+      return '<div class="cv-q">বাক্যটি ইতালিয়ানে সাজাও</div><div class="cv-prompt">' + esc(l.bn) + '</div>'
+        + '<div class="cv-ans">' + a.ans.map(function (id) { return '<button type="button" class="cv-tok" lang="it" onclick="ffCvTok(' + id + ')">' + esc(a.bank[id].w) + '</button>'; }).join('') + '</div>'
+        + '<div class="cv-bank">' + a.bank.map(function (b) { return '<button type="button" class="cv-tok' + (used[b.id] ? ' used' : '') + '" lang="it" ' + (used[b.id] ? 'disabled' : '') + ' onclick="ffCvTok(' + b.id + ')">' + esc(b.w) + '</button>'; }).join('') + '</div>';
+    }
+    if (a.t === 'mean') return '<div class="cv-q">এর অর্থ কী?</div><div class="cv-ops">' + a.o.map(function (x, j) { return '<button type="button" onclick="ffCvPick(' + j + ')">' + esc(x) + '</button>'; }).join('') + '</div>';
+    return '<div class="cv-q">' + esc(c.b.n) + ' কী বলবে?</div><div class="cv-ops">' + a.o.map(function (x, j) { return '<button type="button" lang="it" onclick="ffCvPick(' + j + ')">' + esc(x) + '</button>'; }).join('') + '</div>';
+  }
+  function cvDraw() {
+    var c = P.c, L = c.lines, total = L.length, pct = Math.min(100, Math.round((P.shown.length / total) * 100)), foot = '';
+    var key = P.mode === 'ask' && P.ask ? (P.phase + P.q + ':' + P.ask.i + P.ask.t) : '', fresh = !!key && key !== P.lk, seen = P.seen || 0, first = !P.drawn;
+    P.lk = key; P.drawn = 1;
+    var body = '<div class="cv-sc' + (first ? ' cv-in' : '') + '" style="--cc:' + cvCol(c, P.i) + '"><div class="cv-ring sm"><div class="cv-ico">' + esc(c.ic || '💬') + '</div></div><div><div class="cv-t" lang="it">' + esc(c.it) + '</div><div class="cv-s">' + esc(c.bn) + '</div></div></div>'
+      + P.shown.map(function (x, k) { return cvBub(c, L[x], x, k >= seen, k - seen); }).join('');
+    P.seen = P.shown.length;
+    if (P.phase === 'redo' && P.mode !== 'fb' || P.mode === 'redoin') body += '<div class="cv-redo">🔁 ভুল হওয়া লাইনগুলো আবার করো</div>';
+    if (P.mode === 'ask') {
+      body += cvAskBody(c, P.ask);
+      if (P.ask.t === 'order') foot = '<div class="cv-ft"><button type="button" class="cv-go" ' + (P.ask.ans.length ? '' : 'disabled') + ' onclick="ffCvChk()">চেক করো</button></div>';
+    } else if (P.mode === 'fb') {
+      var ok = P.last.ok, l = L[P.last.i], cor = P.last.t === 'mean' ? l.bn : l.it;
+      foot = '<div class="cv-ft cv-fb ' + (ok ? 'ok' : 'bad') + '">' + (ok && P.gain > 0 ? '<span class="cv-xp">+' + bn(P.gain) + ' XP</span>' : '') + '<div class="cv-fbh"><span class="cv-fbi">' + (ok ? '✓' : '✕') + '</span><div><div class="cv-fbt">' + (ok ? PRAISE[Math.floor(Math.random() * PRAISE.length)] : 'ঠিক উত্তর:') + (ok && P.cs >= 3 ? ' 🔥×' + bn(P.cs) : '') + '</div>'
+        + (ok ? '' : '<div class="cv-fbs" lang="' + (P.last.t === 'mean' ? '' : 'it') + '"><b>' + esc(cor) + '</b>' + (P.last.t === 'mean' ? '' : (l.bn ? '<br><span>' + esc(l.bn) + '</span>' : '')) + '</div>') + '</div></div>'
+        + '<button type="button" class="cv-go ' + (ok ? '' : 'cv-red') + '" onclick="ffCvNext()">চালিয়ে যাও</button></div>';
+    } else if (P.mode === 'redoin') {
+      foot = '<div class="cv-ft"><button type="button" class="cv-go" onclick="ffCvNext()">শুরু করো</button></div>';
+    } else {
+      foot = '<div class="cv-ft"><button type="button" class="cv-go" onclick="ffCvNext()">' + (P.n >= L.length && !P.miss.length ? 'শেষ করো' : 'চালিয়ে যাও') + '</button></div>';
+    }
+    var s = S();
+    cvLayer('<div class="cv-hd"><button type="button" class="cv-x" aria-label="বের হও" onclick="ffCvExit()">✕</button>' + cvBar(pct) + ''
+      + (P.cs >= 2 ? '<span class="cv-fire">🔥' + bn(P.cs) + '</span>' : '')
+      + '<button type="button" class="cv-ib" aria-pressed="' + (s.cvTr === 0 ? 'false' : 'true') + '" aria-label="অর্থ দেখাও/লুকাও" onclick="ffCvTr()">অর্থ</button>'
+      + '<button type="button" class="cv-ib" aria-pressed="' + (s.cvSlow ? 'true' : 'false') + '" aria-label="ধীরে শোনো" onclick="ffCvSlow()">🐢</button>'
+      + '<button type="button" class="cv-ib" aria-pressed="' + (s.cvAuto === 0 ? 'false' : 'true') + '" aria-label="অটো-প্লে" onclick="ffCvAuto()">🔊</button></div>'
+      + '<div class="cv-bd' + (s.cvTr === 0 ? ' cv-notr' : '') + (fresh ? ' fresh' : '') + '" id="cvBody">' + body + '</div>' + foot);
+    var b = document.getElementById('cvBody'); if (b) b.scrollTop = b.scrollHeight;
+  }
+  window.ffCvSay = function (i) { if (P) cvSay(P.c.lines[i].it); };
+  window.ffCvTr = function () { var s = S(); s.cvTr = s.cvTr === 0 ? 1 : 0; sv(); cvDraw(); };
+  window.ffCvSlow = function () { var s = S(); s.cvSlow = s.cvSlow ? 0 : 1; sv(); cvDraw(); cvToast(s.cvSlow ? '🐢 ধীর উচ্চারণ চালু' : 'স্বাভাবিক গতি'); };
+  window.ffCvAuto = function () { var s = S(); s.cvAuto = s.cvAuto === 0 ? 1 : 0; sv(); cvDraw(); cvToast(s.cvAuto === 0 ? 'অটো-প্লে বন্ধ' : '🔊 অটো-প্লে চালু'); };
+  window.ffCvNext = function () { if (P) cvNext(); };
+  /* এক্সপি যোগ করে সেশনে কত পেলে তা জমিয়ে রাখে */
+  function cvXp(n) {
+    var b = 0, a = 0;
+    try { b = window.ffXpNow ? ffXpNow() : 0; if (window.ffAddXp) ffAddXp(n); a = window.ffXpNow ? ffXpNow() : 0; } catch (e) { ffLog(e); }
+    if (P) { P.gain = Math.max(0, a - b); P.xp = (P.xp || 0) + P.gain; }
+  }
+  function cvAnswer(ok) {
+    var a = P.ask, l = P.c.lines[a.i];
+    P.last = { i: a.i, ok: ok, t: a.t }; P.gain = 0;
+    if (P.phase === 'main') { P.q++; if (ok) { P.ok++; cvXp(1); } else P.miss.push(a.i); try { recordAnswer('flash', ok, null); sv(); } catch (e) { ffLog(e); } }
+    else if (!ok) { P.tries[a.i] = (P.tries[a.i] || 0) + 1; if (P.tries[a.i] < 2) P.redo.push(a.i); }
+    P.cs = ok ? P.cs + 1 : 0;
+    if (a.t !== 'mean' && P.shown.indexOf(a.i) < 0) { P.shown.push(a.i); P.n = a.i + 1; }
+    if (navigator.vibrate && S().fx !== 0) navigator.vibrate(ok ? 12 : [40, 30, 40]);
+    P.mode = 'fb'; P.ask = null; cvDraw(); cvSay(l.it, true);
+  }
+  window.ffCvPick = function (j) { if (P && P.mode === 'ask' && P.ask.o) cvAnswer(j === P.ask.k); };
+  window.ffCvTok = function (id) {
+    if (!P || P.mode !== 'ask' || P.ask.t !== 'order') return;
+    var a = P.ask, k = a.ans.indexOf(id);
+    if (k >= 0) a.ans.splice(k, 1); else a.ans.push(id);
+    cvDraw();
+  };
+  window.ffCvChk = function () {
+    if (!P || P.mode !== 'ask' || P.ask.t !== 'order') return;
+    var a = P.ask, got = a.ans.map(function (id) { return a.bank[id].w; }).join(' ');
+    cvAnswer(cvNorm(got) === cvNorm(a.words.join(' ')));
+  };
+  function cvDone() {
+    var c = P.c, pc = P.q ? Math.round(P.ok * 100 / P.q) : 100, i = P.i, ok = P.ok, q = P.q;
+    cvXp(pc === 100 ? 8 : pc >= 60 ? 5 : 3);
+    var xp = P.xp || 0;
+    c.done = (c.done || 0) + 1; c.best = Math.max(c.best || 0, pc); c.last = Date.now(); delete RES()[c.id]; sv();
+    var conf = ''; if (pc >= 70) for (var k = 0; k < 26; k++) conf += '<i style="left:' + Math.round(Math.random() * 100) + '%;background:' + CVC[k % CVC.length] + ';animation-delay:' + (Math.random() * 1.2).toFixed(2) + 's;animation-duration:' + (2 + Math.random() * 1.6).toFixed(2) + 's"></i>';
+    cvLayer('<div class="cv-conf" aria-hidden="true">' + conf + '</div><div class="cv-hd"><button type="button" class="cv-x" aria-label="বন্ধ" onclick="ffCvClose()">✕</button>' + cvBar(100) + '</div>'
+      + '<div class="cv-done"><div class="cv-big">' + (pc === 100 ? '🏆' : pc >= 60 ? '🎉' : '💪') + '</div><h2>' + (pc === 100 ? 'নিখুঁত!' : pc >= 60 ? 'দারুণ কাজ!' : 'চেষ্টা চালিয়ে যাও!') + '</h2><div class="cv-s">' + esc(c.it) + '</div>'
+      + '<div class="cv-stats w"><div class="a"><small>সঠিক</small><b>' + bn(ok) + '/' + bn(q) + '</b></div><div class="c"><small>ভুল</small><b>' + bn(Math.max(0, q - ok)) + '</b></div><div class="b"><small>নির্ভুলতা</small><b>' + bn(pc) + '%</b></div><div class="d"><small>XP</small><b>+' + bn(xp) + '</b></div></div></div>'
+      + '<div class="cv-ft"><button type="button" class="cv-go" onclick="ffCvClose()">চালিয়ে যাও</button><button type="button" class="cv-go cv-alt" style="margin-top:10px" onclick="ffCvPlay(' + i + ',1)">↻ আবার করো</button></div>');
+    P = null;
+  }
+  window.ffCvExit = function () {
+    if (!P) { ffCvClose(); return; }
+    if (!P.shown.length) { ffCvClose(); return; }
+    var d = cvAsk('বের হতে চাও?', [
+      { t: 'চালিয়ে যাও' },
+      { t: '💾 সেভ করে বের হও', k: 'cv-alt', f: function () {
+        var r = { n: P.n, ok: P.ok, q: P.q, cs: P.cs, xp: P.xp || 0, phase: P.phase, shown: P.shown, miss: P.miss, redo: P.redo, tries: P.tries };
+        if (P.mode === 'ask' && P.ask && P.phase === 'redo') r.redo = [P.ask.i].concat(r.redo);
+        RES()[P.c.id] = r; sv(); ffCvClose(); cvToast('সেভ হয়েছে, পরে এখান থেকেই চালিয়ে যেতে পারবে');
+      } },
+      { t: 'সেশন ছেড়ে দাও', k: 'cv-ghost', f: function () { ffCvClose(); } }]);
+  };
+  window.ffCvClose = function () { cvRemove(); P = null; CE = null; try { if (PG === 'chat') ffChat(); } catch (e) { ffLog(e); } };
+
+  /* ----- এডিটর ----- */
+  function cvBlank() {
+    return { id: uid(), ic: '💬', it: '', bn: '', sec: '', mode: 'mix', a: { n: '', e: '🧑' }, b: { n: '', e: '🙂' }, ci: CV().length % CVC.length, done: 0, best: 0,
+      lines: [{ w: 'a', it: '', bn: '', pr: '', wr: [] }, { w: 'b', it: '', bn: '', pr: '', wr: [] }] };
+  }
+  window.ffCvNew = function () { CE = cvBlank(); CEI = -1; CED = false; cvEd(); };
+  window.ffCvEdit = function (i) { var c = CV()[i]; if (!c) return; CE = JSON.parse(JSON.stringify(c)); CEI = i; CED = false; cvEd(); };
+  function cvEd() {
+    var old = document.getElementById('cvBody'), top = old ? old.scrollTop : 0, c = CE;
+    var secs = []; CV().forEach(function (x) { if (x.sec && secs.indexOf(x.sec) < 0) secs.push(x.sec); });
+    var MODES = [['mix', '🎲 মিশ্র (সব ধরনের প্রশ্ন)'], ['choice', '☑️ শুধু উত্তর বাছাই'], ['order', '🧩 শুধু বাক্য সাজানো'], ['read', '📖 শুধু পড়া ও শোনা']];
+    var h = '<div class="cv-hd"><button type="button" class="cv-x" aria-label="বন্ধ" onclick="ffCvEdClose()">✕</button><h3 style="margin:0;flex:1">' + (CEI >= 0 ? 'কথোপকথন এডিট' : 'নতুন কথোপকথন') + '</h3></div>'
+      + '<div class="cv-bd cv-f" id="cvBody">'
+      + '<label>আইকন ও শিরোনাম (ইতালিয়ান)</label><div class="cv-r2"><input class="cv-em" type="text" maxlength="4" value="' + esc(c.ic) + '" aria-label="আইকন ইমোজি" oninput="ffCvF(\'ic\',this.value)"><input type="text" lang="it" value="' + esc(c.it) + '" placeholder="Al ristorante" oninput="ffCvF(\'it\',this.value)" style="flex:1"></div>'
+      + '<label>বাংলা শিরোনাম</label><input type="text" value="' + esc(c.bn) + '" placeholder="রেস্তোরাঁয়" oninput="ffCvF(\'bn\',this.value)">'
+      + '<label>বিভাগ (ঐচ্ছিক — একই বিভাগের কথোপকথন একসাথে দেখাবে)</label><input type="text" list="cvSecs" value="' + esc(c.sec || '') + '" placeholder="যেমন: ইউনিট 1 — পরিচয়" oninput="ffCvF(\'sec\',this.value)"><datalist id="cvSecs">' + secs.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'
+      + '<label>প্রশ্নের ধরন</label><select oninput="ffCvF(\'mode\',this.value)" onchange="ffCvF(\'mode\',this.value)">' + MODES.map(function (m) { return '<option value="' + m[0] + '"' + ((c.mode || 'mix') === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select>'
+      + '<label>চরিত্র — অন্য জন (বাঁ দিকে)</label><div class="cv-r2"><input class="cv-em" type="text" maxlength="4" value="' + esc(c.a.e) + '" aria-label="ইমোজি" oninput="ffCvCh(\'a\',\'e\',this.value)"><input type="text" value="' + esc(c.a.n) + '" placeholder="অন্য জন" oninput="ffCvCh(\'a\',\'n\',this.value)" style="flex:1"></div>'
+      + '<label>চরিত্র — তুমি (ডান দিকে, তুমি উত্তর বাছবে)</label><div class="cv-r2"><input class="cv-em" type="text" maxlength="4" value="' + esc(c.b.e) + '" aria-label="ইমোজি" oninput="ffCvCh(\'b\',\'e\',this.value)"><input type="text" value="' + esc(c.b.n) + '" placeholder="তুমি" oninput="ffCvCh(\'b\',\'n\',this.value)" style="flex:1"></div>'
+      + '<label style="margin-top:22px;font-size:15px;color:var(--ink)">লাইনসমূহ (' + bn(c.lines.length) + ')</label>'
+      + c.lines.map(function (l, i) {
+        return '<div class="cv-lc ' + (l.w === 'b' ? 'me' : '') + '"><div class="cv-seg"><button type="button" class="' + (l.w === 'a' ? 'on' : '') + '" onclick="ffCvW(' + i + ',\'a\')">' + esc(c.a.e) + ' ' + esc(c.a.n || 'অন্য জন') + '</button><button type="button" class="' + (l.w === 'b' ? 'on' : '') + '" onclick="ffCvW(' + i + ',\'b\')">' + esc(c.b.e) + ' ' + esc(c.b.n || 'তুমি') + '</button></div>'
+          + '<label>ইতালিয়ান</label><textarea rows="2" lang="it" oninput="ffCvL(' + i + ',\'it\',this.value)">' + esc(l.it) + '</textarea>'
+          + '<label>বাংলা অর্থ</label><input type="text" value="' + esc(l.bn) + '" oninput="ffCvL(' + i + ',\'bn\',this.value)">'
+          + '<label>বাংলা উচ্চারণ (ঐচ্ছিক)</label><input type="text" value="' + esc(l.pr) + '" oninput="ffCvL(' + i + ',\'pr\',this.value)">'
+          + (l.w === 'b' ? '<label>ভুল অপশন — প্রতি লাইনে একটি (ফাঁকা রাখলে অ্যাপ নিজে দেবে)</label><textarea rows="2" lang="it" oninput="ffCvWr(' + i + ',this.value)">' + esc((l.wr || []).join('\n')) + '</textarea>' : '')
+          + '<div class="cv-lt"><button type="button" onclick="ffCvHear(' + i + ')" aria-label="শুনে দেখো">🔊</button><button type="button" onclick="ffCvMv(' + i + ',-1)" aria-label="উপরে">↑</button><button type="button" onclick="ffCvMv(' + i + ',1)" aria-label="নিচে">↓</button><button type="button" class="dl" onclick="ffCvDelL(' + i + ')" aria-label="লাইন মোছো">🗑</button></div></div>';
+      }).join('')
+      + '<button type="button" class="cv-go cv-alt" style="margin-top:14px" onclick="ffCvAddL()">＋ লাইন যোগ করো</button>'
+      + '<button type="button" class="cv-go cv-alt" style="margin-top:10px" onclick="ffCvBulk()">📋 একসাথে পেস্ট করো</button>'
+      + '<button type="button" class="cv-go cv-alt" style="margin-top:10px" onclick="ffCvCopy()">📤 টেক্সট হিসেবে কপি করো</button>'
+      + (CEI >= 0 ? '<button type="button" class="cv-go cv-alt" style="margin-top:10px" onclick="ffCvDup()">⧉ ডুপ্লিকেট করো</button><button type="button" class="cv-go cv-alt cv-danger" style="margin-top:10px" onclick="ffCvDel()">🗑 কথোপকথন মুছে ফেলো</button>' : '')
+      + '<div style="height:12px"></div></div>'
+      + '<div class="cv-ft"><button type="button" class="cv-go" onclick="ffCvSave()">সেভ করো</button></div>';
+    cvLayer(h);
+    var nb = document.getElementById('cvBody'); if (nb) nb.scrollTop = top;
+  }
+  window.ffCvF = function (k, v) { CE[k] = v; CED = true; };
+  window.ffCvCh = function (w, k, v) { CE[w][k] = v; CED = true; };
+  window.ffCvL = function (i, k, v) { CE.lines[i][k] = v; CED = true; };
+  window.ffCvWr = function (i, v) { CE.lines[i].wr = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); CED = true; };
+  window.ffCvW = function (i, w) { CE.lines[i].w = w; CED = true; cvEd(); };
+  window.ffCvHear = function (i) { var t = (CE.lines[i].it || '').trim(); if (t) cvSay(t); else cvToast('আগে ইতালিয়ান লাইন লেখো'); };
+  window.ffCvAddL = function () {
+    var last = CE.lines[CE.lines.length - 1];
+    CE.lines.push({ w: last && last.w === 'a' ? 'b' : 'a', it: '', bn: '', pr: '', wr: [] }); CED = true; cvEd();
+    var b = document.getElementById('cvBody'); if (b) b.scrollTop = b.scrollHeight;
+  };
+  window.ffCvDelL = function (i) { CE.lines.splice(i, 1); CED = true; cvEd(); };
+  window.ffCvMv = function (i, d) {
+    var j = i + d; if (j < 0 || j >= CE.lines.length) return;
+    var t = CE.lines[i]; CE.lines[i] = CE.lines[j]; CE.lines[j] = t; CED = true; cvEd();
+  };
+  window.ffCvBulk = function () {
+    var o = sheet('<h3>📋 একসাথে পেস্ট</h3><label>প্রতি লাইনে একটি: <b>A:</b> অন্য জনের, <b>B:</b> তোমার<br>ইতালিয়ান | বাংলা অর্থ | বাংলা উচ্চারণ (শেষেরটি ঐচ্ছিক)</label>'
+      + '<textarea id="cvBk" rows="9" lang="it" placeholder="A: Buonasera! | শুভ সন্ধ্যা! | বুওনাসেরা\nB: Un tavolo per due. | দুজনের একটি টেবিল। | উন তাভোলো পের দুয়ে"></textarea>'
+      + '<div class="row2"><button type="button" class="btn alt" id="cvBkX">বাতিল</button><button type="button" class="btn" id="cvBkS">যোগ করো</button></div>');
+    document.getElementById('cvBkX').onclick = function () { o.remove(); };
+    document.getElementById('cvBkS').onclick = function () {
+      var w = 'a', add = [];
+      document.getElementById('cvBk').value.split('\n').forEach(function (r) {
+        if (!r.trim()) return;
+        var m = r.match(/^\s*([AaBb])\s*[:：]\s*(.*)$/);
+        if (m) { w = m[1].toLowerCase(); r = m[2]; } else { w = (add.length ? (add[add.length - 1].w === 'a' ? 'b' : 'a') : 'a'); }
+        var p = r.split(/\s*\|\s*/);
+        if (!p[0] || !p[0].trim()) return;
+        add.push({ w: w, it: p[0].trim(), bn: (p[1] || '').trim(), pr: (p[2] || '').trim(), wr: [] });
+      });
+      if (!add.length) { cvToast('কোনো সঠিক লাইন পাওয়া যায়নি'); return; }
+      CE.lines = CE.lines.filter(function (l) { return (l.it || '').trim() || (l.bn || '').trim(); }).concat(add);
+      CED = true; o.remove(); cvEd(); cvToast('✅ ' + bn(add.length) + 'টি লাইন যোগ হয়েছে');
     };
-    go(); if (Q) Q.re = go;
   };
+  window.ffCvCopy = function () {
+    var t = CE.lines.filter(function (l) { return (l.it || '').trim(); }).map(function (l) { return (l.w === 'b' ? 'B: ' : 'A: ') + l.it.trim() + ' | ' + (l.bn || '').trim() + (l.pr ? ' | ' + l.pr.trim() : ''); }).join('\n');
+    if (!t) { cvToast('কপি করার মতো লাইন নেই'); return; }
+    var done = function () { cvToast('📤 কপি হয়েছে — "একসাথে পেস্ট"-এ আবার বসানো যাবে'); };
+    try { navigator.clipboard.writeText(t).then(done, function () { cvToast('কপি করা যায়নি'); }); } catch (e) { cvToast('কপি করা যায়নি'); }
+  };
+  window.ffCvSave = function () {
+    var c = CE; c.it = (c.it || '').trim();
+    if (!c.it) { cvToast('ইতালিয়ান শিরোনাম লিখো'); return; }
+    c.lines = c.lines.map(function (l) {
+      return { w: l.w === 'b' ? 'b' : 'a', it: (l.it || '').trim(), bn: (l.bn || '').trim(), pr: (l.pr || '').trim(), wr: (l.wr || []).map(function (x) { return x.trim(); }).filter(Boolean) };
+    }).filter(function (l) { return l.it; });
+    if (!c.lines.length) { cvToast('কমপক্ষে একটি লাইন লাগবে'); return; }
+    c.bn = (c.bn || '').trim(); c.ic = (c.ic || '').trim() || '💬'; c.sec = (c.sec || '').trim();
+    c.a.n = (c.a.n || '').trim() || 'অন্য জন'; c.b.n = (c.b.n || '').trim() || 'তুমি';
+    c.a.e = (c.a.e || '').trim() || '🧑'; c.b.e = (c.b.e || '').trim() || '🙂';
+    if (CEI >= 0) { CV()[CEI] = c; delete RES()[c.id]; } else CV().push(c);
+    sv(); cvRemove(); CE = null; CED = false; ffChat(); cvToast('✅ সেভ হয়েছে');
+  };
+  window.ffCvDup = function () {
+    var c = JSON.parse(JSON.stringify(CV()[CEI])); c.id = uid(); c.it += ' (কপি)'; c.done = 0; c.best = 0; delete c.last;
+    CV().push(c); sv(); cvRemove(); CE = null; CED = false; ffChat(); cvToast('⧉ ডুপ্লিকেট হয়েছে');
+  };
+  window.ffCvDel = function () {
+    cvAsk('এই কথোপকথন মুছে ফেলবে? এটি আর ফেরত আসবে না।', [
+      { t: 'হ্যাঁ, মুছে ফেলো', k: 'cv-red', f: function () {
+        if (CEI >= 0) { delete RES()[CV()[CEI].id]; CV().splice(CEI, 1); } sv(); cvRemove(); CE = null; CED = false; ffChat(); cvToast('মুছে ফেলা হয়েছে');
+      } },
+      { t: 'না', k: 'cv-alt' }]);
+  };
+  window.ffCvEdClose = function () {
+    if (!CED) { cvRemove(); CE = null; return; }
+    cvAsk('সেভ না করে বের হবে? পরিবর্তনগুলো হারিয়ে যাবে।', [
+      { t: 'এডিট চালিয়ে যাও' },
+      { t: 'সেভ না করে বের হও', k: 'cv-ghost', f: function () { cvRemove(); CE = null; CED = false; } }]);
+  };
+  (function () {
+    var cs = document.createElement('style');
+    cs.textContent = ''
+      /* তালিকা */
+      + '.cv-sum{position:relative;margin:2px 0 14px;padding:16px;border:1.5px solid color-mix(in srgb,var(--rc) 28%,var(--line));border-radius:22px;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--rc) 15%,var(--card)) 0,var(--card) 62%);box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 6px 18px -10px rgba(0,0,0,.35);overflow:hidden}'
+      + '.cv-sum-t{display:flex;align-items:center;gap:14px}'
+      + '.cv-sr{flex:0 0 auto;width:68px;height:68px;border-radius:50%;padding:6px;box-sizing:border-box;background:conic-gradient(var(--rc) var(--p),color-mix(in srgb,var(--rc) 14%,var(--line)) 0);box-shadow:0 0 0 4px color-mix(in srgb,var(--rc) 10%,transparent)}.cv-sr span{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:var(--card);font-size:18px;font-weight:800;letter-spacing:-.3px;line-height:1}.cv-sr span i{font-style:normal;white-space:nowrap;display:block}.cv-sr sup{font-size:10px;margin-left:1px;color:var(--mut);vertical-align:baseline;position:static;line-height:1}'
+      + '.cv-sum-i{flex:1;min-width:0}.cv-sum-i small{display:block;font-size:11px;font-weight:800;letter-spacing:.6px;color:var(--rc)}.cv-sum-i b{display:block;margin-top:2px;font-size:18px;font-weight:800;line-height:1.25}.cv-sum-i b i{font-style:normal;color:var(--mut);font-weight:700}.cv-sum-i span{display:block;margin-top:3px;font-size:12px;color:var(--mut);line-height:1.4}'
+      + '.cv-sum-b{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;padding:9px 11px 9px 14px;border:0;border-bottom:3px solid rgba(0,0,0,.2);border-radius:14px;background:var(--acc);color:var(--accink);font:inherit;font-size:13px;font-weight:800;white-space:nowrap}.cv-sum-b:active{transform:translateY(2px);border-bottom-width:1px}'
+      + '.cv-sum-s{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.cv-sum-s>div{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;padding:9px 10px;border-radius:14px;background:color-mix(in srgb,var(--bg) 75%,var(--card));border:1px solid var(--line);min-width:0}'
+      + '.cv-sum-s em{grid-row:1/3;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;color:var(--rc);background:color-mix(in srgb,var(--rc) 14%,var(--card))}.cv-sum-s b{font-size:15.5px;font-weight:800;line-height:1.15}.cv-sum-s span{font-size:10.5px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '@media (max-width:360px){.cv-sum-s{grid-template-columns:1fr}.cv-sum-b span{display:none}.cv-sum-b{padding:9px 9px}}'
+      + '.cv-hint{margin:0 2px 10px;font-size:12px;color:var(--mut);line-height:1.5}'
+      + '.cv-card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.cv-card.cv-drag{position:relative;z-index:5;transition:none;opacity:.97;border-color:var(--acc);box-shadow:0 10px 28px rgba(0,0,0,.28);border-bottom-width:3px}.cv-sorting .cv-card:not(.cv-drag){opacity:.72}body.cv-nosel{-webkit-user-select:none;user-select:none;cursor:grabbing}'
+      + '.cv-search{display:block;width:100%;box-sizing:border-box;margin:4px 0 12px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px}'
+      + '.cv-sl{display:flex;align-items:center;gap:10px;margin:22px 2px 10px;font-size:12.5px;font-weight:800;letter-spacing:.3px;color:var(--mut)}.cv-sl::after{content:"";flex:1;height:1.5px;background:var(--line)}'
+      + '.cv-list{display:flex;flex-direction:column;gap:10px;margin-top:6px}'
+      + '.cv-card{display:flex;align-items:center;gap:14px;padding:12px 10px 12px 12px;border:1.5px solid var(--line);border-bottom-width:3px;border-radius:18px;background:var(--card);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s,border-color .15s}.cv-card:active{transform:translateY(2px);border-bottom-width:1.5px}'
+      + '.cv-ring{position:relative;flex:0 0 auto;border-radius:50%;box-sizing:border-box;background:conic-gradient(var(--rc,var(--cc,var(--acc))) var(--p,0%),var(--line) 0)}.cv-ring.rw{width:58px;height:58px;padding:3.5px}.cv-ring.sm{width:56px;height:56px;padding:3.5px;background:var(--cc)}'
+      + '.cv-ico{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font-size:27px;background:color-mix(in srgb,var(--cc,var(--acc)) 14%,var(--card));box-shadow:inset 0 0 0 2.5px var(--card)}'
+      + '.cv-info{flex:1;min-width:0}.cv-t{font-weight:800;font-size:16px;line-height:1.3;overflow-wrap:anywhere}.cv-s{color:var(--mut);font-size:13.5px;margin-top:1px}.cv-m{margin-top:4px;font-size:12px;color:var(--mut);font-weight:600}'
+      + '.cv-side{display:flex;align-items:center;gap:4px;flex:0 0 auto}.cv-pill{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:800;color:var(--mut);background:var(--bg);border:1.5px solid var(--line)}.cv-pill.go{color:var(--accink);background:var(--acc);border-color:var(--acc)}.cv-pill.ok{color:#0b9a70;border-color:#0b9a70;background:color-mix(in srgb,#0b9a70 10%,var(--card))}'
+      + '.cv-ed{width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:var(--mut);font-size:18px}.cv-ed:active{background:var(--line)}'
+      + '.cv-blank{display:flex;flex-direction:column;align-items:center;gap:8px;margin:48px 12px 0;text-align:center;color:var(--mut);line-height:1.6}.cv-blank b{color:var(--ink);font-size:17px}.cv-blank-i{font-size:46px;opacity:.85}'
+      + '.cv-empty{text-align:center;margin-top:14px;line-height:1.7;color:var(--mut)}'
+      /* ফুল-স্ক্রিন */
+      + '.cv-full{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);animation:cvup .22s ease-out}@keyframes cvup{from{opacity:.4;transform:translateY(24px)}}'
+      + '.cv-hd{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px}'
+      + '.cv-x{border:0;background:transparent;color:var(--mut);font-size:22px;font-weight:800;min-width:42px;min-height:42px;border-radius:12px}.cv-x:active{background:var(--line)}'
+      + '.cv-pg{flex:1;height:16px;border-radius:10px;background:var(--line);overflow:hidden}.cv-pg i{position:relative;display:block;height:100%;min-width:16px;border-radius:10px;background-image:linear-gradient(90deg,#ef4444 0%,#f97316 30%,#facc15 58%,#84cc16 80%,#22c55e 100%);background-repeat:no-repeat;transition:width .45s ease,background-size .45s ease}.cv-pg i::after{content:"";position:absolute;left:8px;right:8px;top:3px;height:4px;border-radius:4px;background:rgba(255,255,255,.35)}'
+      + '.cv-fire{font-weight:800;color:#ff9600;font-size:15px;white-space:nowrap}'
+      + '.cv-ib{min-width:38px;height:38px;padding:0 8px;border-radius:12px;border:2px solid var(--line);border-bottom-width:3px;background:var(--card);color:var(--mut);font:inherit;font-size:14px;font-weight:800;opacity:.7}.cv-ib[aria-pressed="true"]{opacity:1;border-color:var(--acc);color:var(--acc)}'
+      + '.cv-bd{flex:1;overflow:auto;padding:6px 16px 24px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}'
+      + '.cv-sc{display:flex;align-items:center;gap:14px;margin:4px 0 16px;padding:12px 14px;border-radius:20px;background:color-mix(in srgb,var(--cc) 12%,var(--card));border:2px solid color-mix(in srgb,var(--cc) 40%,var(--line))}.cv-sc .cv-t{font-size:17px}'
+      /* বাবল */
+      + '.cv-row{display:flex;gap:10px;align-items:flex-end;margin:14px 0;animation:cvpop .28s cubic-bezier(.2,1.4,.4,1)}.cv-row.me{flex-direction:row-reverse}@keyframes cvpop{from{opacity:0;transform:translateY(12px) scale(.96)}}'
+      + '@media (prefers-reduced-motion:reduce){.cv-row,.cv-full,.cv-fb,.cv-conf i{animation:none}}'
+      + '.cv-av{flex:0 0 48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:27px;background:color-mix(in srgb,#1cb0f6 16%,var(--card));border:2px solid color-mix(in srgb,#1cb0f6 45%,var(--line))}.cv-row.me .cv-av{background:color-mix(in srgb,var(--acc) 16%,var(--card));border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}'
+      + '.cv-bw{max-width:76%;min-width:0}.cv-who{font-size:12px;color:var(--mut);font-weight:800;margin:0 8px 3px}.cv-row.me .cv-who{text-align:right}'
+      + '.cv-bub{position:relative;padding:12px 40px 12px 14px;border-radius:20px 20px 20px 6px;background:var(--card);border:2px solid var(--line);border-bottom-width:4px;cursor:pointer}.cv-bub:active{transform:translateY(2px);border-bottom-width:2px}'
+      + '.cv-row.me .cv-bub{border-radius:20px 20px 6px 20px;background:color-mix(in srgb,var(--acc) 12%,var(--card));border-color:var(--acc)}'
+      + '.cv-spk{position:absolute;right:11px;top:11px;font-size:15px;opacity:.6}'
+      + '.cv-it{font-size:19px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}.cv-sub{margin-top:7px;padding-top:7px;border-top:2px dotted var(--line)}.cv-pr{font-size:14px;color:var(--acc);font-weight:700}.cv-bn{font-size:14px;color:var(--mut);margin-top:2px;line-height:1.45}.cv-notr .cv-sub{display:none}'
+      /* প্রশ্ন */
+      + '.cv-q{margin:22px 0 10px;font-weight:800;font-size:18px}.cv-prompt{padding:14px;border-radius:16px;background:var(--card);border:2px solid var(--line);font-size:18px;line-height:1.5;font-weight:600}'
+      + '.cv-redo{margin:18px 0 4px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,#ff9600 14%,var(--card));border:2px solid #ff9600;font-weight:800;text-align:center;font-size:14px}'
+      + '.cv-ops{display:grid;gap:10px}.cv-ops button{padding:15px 16px;min-height:56px;text-align:left;border-radius:16px;border:2px solid var(--line);border-bottom-width:4px;background:var(--card);color:var(--ink);font:inherit;font-size:17px;font-weight:600;transition:transform .08s}.cv-ops button:active{transform:translateY(2px);border-bottom-width:2px;border-color:#1cb0f6;background:color-mix(in srgb,#1cb0f6 12%,var(--card))}'
+      + '.cv-ans{min-height:64px;margin-top:14px;padding:8px 4px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;background:repeating-linear-gradient(transparent 0 51px,var(--line) 51px 53px);border-radius:6px}'
+      + '.cv-bank{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px}'
+      + '.cv-tok{padding:10px 14px;min-height:44px;border-radius:14px;border:2px solid var(--line);border-bottom-width:4px;background:var(--card);color:var(--ink);font:inherit;font-size:17px;font-weight:700}.cv-tok:active{transform:translateY(2px);border-bottom-width:2px}.cv-tok.used{background:var(--line);color:transparent;border-color:var(--line);box-shadow:none}'
+      /* ফুটার ও বোতাম */
+      + '.cv-ft{padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:2px solid var(--line);background:var(--card)}'
+      + '.cv-go{display:block;width:100%;min-height:54px;border:0;border-bottom:4px solid color-mix(in srgb,var(--acc) 68%,#000);border-radius:16px;background:var(--acc);color:var(--accink);font:inherit;font-size:17px;font-weight:800;letter-spacing:.2px;cursor:pointer}.cv-go:active{transform:translateY(3px);border-bottom-width:1px}'
+      + '.cv-go:disabled{background:var(--line);color:var(--mut);border-bottom-color:color-mix(in srgb,var(--line) 70%,#000);cursor:default;transform:none}'
+      + '.cv-go.cv-alt{background:var(--card);color:var(--acc);border:2px solid var(--line);border-bottom-width:4px}.cv-go.cv-danger{color:#d94c42}.cv-go.cv-ghost{background:transparent;color:#d94c42;border:0;box-shadow:none;min-height:46px}'
+      + '.cv-go.cv-red{background:#e5483d;color:#fff;border-bottom-color:#a62a22}'
+      + '.cv-fb{animation:cvup .22s ease-out;border-top-width:0}.cv-fb.ok{background:color-mix(in srgb,#0b9a70 16%,var(--card))}.cv-fb.bad{background:color-mix(in srgb,#d94c42 14%,var(--card))}'
+      + '.cv-fbh{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}.cv-fbi{flex:0 0 38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:20px;color:#fff;background:#0b9a70}.cv-fb.bad .cv-fbi{background:#d94c42}'
+      + '.cv-fbt{font-weight:800;font-size:19px;padding-top:6px}.cv-fb.ok .cv-fbt{color:#0b9a70}.cv-fb.bad .cv-fbt{color:#d94c42}.cv-fbs{margin-top:6px;line-height:1.5;font-size:16px}.cv-fbs span{color:var(--mut);font-size:14px}'
+      /* সমাপ্তি */
+      + '.cv-done{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}.cv-done h2{margin:0;font-size:26px}.cv-big{font-size:84px;animation:cvpop .5s cubic-bezier(.2,1.6,.4,1)}'
+      + '.cv-stats{display:flex;gap:12px;width:100%;max-width:340px;margin-top:14px}.cv-stats div{flex:1;border-radius:18px;border:2px solid;overflow:hidden;background:var(--card)}.cv-stats small{display:block;padding:5px;font-weight:800;color:#fff;font-size:12px}.cv-stats b{display:block;padding:14px 6px;font-size:24px}.cv-stats.w{flex-wrap:wrap}.cv-stats.w div{flex:1 1 calc(50% - 6px)}.cv-stats .c{border-color:#ff4b4b}.cv-stats .c small{background:#ff4b4b}.cv-stats .d{border-color:#ffb100}.cv-stats .d small{background:#ffb100}.cv-stats .a{border-color:var(--acc)}.cv-stats .a small{background:var(--acc)}.cv-stats .b{border-color:#1cb0f6}.cv-stats .b small{background:#1cb0f6}'
+      + '.cv-conf{position:absolute;inset:0;overflow:hidden;pointer-events:none}.cv-conf i{position:absolute;top:-14px;width:9px;height:15px;border-radius:2px;animation:cvfall linear infinite}@keyframes cvfall{to{transform:translateY(110vh) rotate(600deg)}}'
+      /* ডায়ালগ ও টোস্ট */
+      + '.cv-dlg{position:fixed;inset:0;z-index:9700;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}.cv-dbox{width:100%;max-width:520px;box-sizing:border-box;padding:22px 18px calc(18px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;background:var(--card);color:var(--ink);animation:cvup .2s ease-out}.cv-dbox p{margin:0 0 16px;font-size:18px;font-weight:800;text-align:center;line-height:1.5}.cv-dbox .cv-go{margin-top:10px}'
+      + '.cv-toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translate(-50%,-16px);z-index:9800;max-width:86vw;padding:11px 18px;border-radius:14px;background:#17231d;color:#fff;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;text-align:center}.cv-toast.on{opacity:1;transform:translate(-50%,0)}'
+      /* এডিটর */
+      + '.cv-f label{display:block;font-size:13px;color:var(--mut);margin-top:12px;font-weight:700}'
+      + '.cv-f input,.cv-f textarea,.cv-f select{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px}.cv-f input:focus,.cv-f textarea:focus,.cv-f select:focus{outline:none;border-color:#1cb0f6}'
+      + '.cv-r2{display:flex;gap:10px}.cv-r2 input.cv-em{flex:0 0 76px;width:76px;text-align:center;font-size:22px}'
+      + '.cv-lc{margin-top:14px;padding:12px;border-radius:18px;border:2px solid var(--line);border-left:6px solid #1cb0f6;background:var(--card)}.cv-lc.me{border-left-color:var(--acc)}.cv-lc input,.cv-lc textarea{background:var(--bg)}'
+      + '.cv-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}.cv-seg button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:inherit;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cv-seg button.on{background:var(--acc);color:var(--accink)}'
+      + '.cv-lt{display:flex;gap:8px;margin-top:12px}.cv-lt button{flex:1;min-height:42px;border-radius:12px;border:2px solid var(--line);border-bottom-width:3px;background:var(--bg);color:var(--ink);font:inherit}.cv-lt button.dl{color:#d94c42}';
+    document.head.appendChild(cs);
+    var cs2 = document.createElement('style');
+    cs2.textContent = '.cv-full{background:radial-gradient(120% 60% at 100% 0%,color-mix(in srgb,var(--acc) 14%,transparent) 0,transparent 62%),radial-gradient(90% 50% at 0% 100%,color-mix(in srgb,#1cb0f6 11%,transparent) 0,transparent 62%),var(--bg)}\n.cv-full .cv-hd{position:relative;z-index:2;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 12px;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}\n.cv-full .cv-x{display:grid;place-items:center;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border-radius:14px;background:var(--card);border:1.5px solid var(--line);box-shadow:0 3px 8px -4px rgba(0,0,0,.3);font-size:17px;color:var(--mut);transition:transform .12s}\n.cv-full .cv-x:active{transform:scale(.9);background:var(--card)}\n.cv-full .cv-pg{height:14px;border-radius:12px;background:color-mix(in srgb,var(--line) 88%,transparent);box-shadow:inset 0 1px 3px rgba(0,0,0,.14)}\n.cv-full .cv-pg i{border-radius:12px;overflow:hidden;box-shadow:0 0 12px -1px rgba(34,197,94,.55)}\n.cv-full .cv-pg i::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.6) 50%,transparent 70%);transform:translateX(-100%);animation:cvshine 2.6s ease-in-out infinite}\n@keyframes cvshine{60%,100%{transform:translateX(100%)}}\n.cv-full .cv-ib{min-width:40px;height:40px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);box-shadow:0 3px 8px -4px rgba(0,0,0,.3);transition:transform .12s,background .2s,border-color .2s}\n.cv-full .cv-ib:active{transform:scale(.9)}\n.cv-full .cv-ib[aria-pressed="true"]{background:color-mix(in srgb,var(--acc) 12%,var(--card));border-color:var(--acc)}\n.cv-full .cv-fire{display:inline-flex;align-items:center;padding:6px 10px;border-radius:20px;background:color-mix(in srgb,#ff9600 16%,var(--card));border:1.5px solid color-mix(in srgb,#ff9600 50%,var(--line));animation:cvfire 1.4s ease-in-out infinite}\n@keyframes cvfire{50%{transform:scale(1.08)}}\n.cv-full .cv-bd{padding:4px 16px 28px;scroll-behavior:smooth}\n.cv-full .cv-sc{position:relative;overflow:hidden;margin:6px 0 20px;padding:14px 16px;border:0;border-radius:22px;background:linear-gradient(135deg,color-mix(in srgb,var(--cc) 24%,var(--card)),color-mix(in srgb,var(--cc) 6%,var(--card)));box-shadow:0 0 0 1px color-mix(in srgb,var(--cc) 32%,var(--line)) inset,0 10px 24px -16px var(--cc)}\n.cv-full .cv-sc::after{content:"";position:absolute;right:-34px;top:-38px;width:120px;height:120px;border-radius:50%;background:color-mix(in srgb,var(--cc) 16%,transparent);pointer-events:none}\n.cv-full .cv-sc.cv-in{animation:cvdrop .55s cubic-bezier(.2,1.2,.4,1)}\n@keyframes cvdrop{from{opacity:0;transform:translateY(-16px) scale(.97)}}\n.cv-full .cv-row{margin:13px 0;animation:none}\n.cv-full .cv-row.nw{animation:cvin .45s cubic-bezier(.2,1.1,.3,1) both;animation-delay:var(--d,0s)}\n.cv-full .cv-row.nw.me{animation-name:cvinr}\n@keyframes cvin{from{opacity:0;transform:translateX(-20px) scale(.93)}}\n@keyframes cvinr{from{opacity:0;transform:translateX(20px) scale(.93)}}\n.cv-full .cv-av{flex:0 0 46px;height:46px;font-size:25px;border:0;background:linear-gradient(145deg,var(--card),color-mix(in srgb,#1cb0f6 24%,var(--card)));box-shadow:0 0 0 2px color-mix(in srgb,#1cb0f6 55%,transparent),0 8px 14px -8px rgba(0,0,0,.45)}\n.cv-full .cv-row.me .cv-av{background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--acc) 26%,var(--card)));border:0;box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 60%,transparent),0 8px 14px -8px rgba(0,0,0,.45)}\n.cv-full .cv-who{font-size:11.5px;letter-spacing:.3px;margin:0 10px 4px}\n.cv-full .cv-bub{padding:13px 46px 13px 15px;border:0;border-radius:20px 20px 20px 6px;background:var(--card);box-shadow:0 0 0 1px var(--line),0 10px 20px -14px rgba(0,0,0,.5);transition:transform .15s,box-shadow .2s}\n.cv-full .cv-bub:active{transform:scale(.98);border-bottom-width:0}\n.cv-full .cv-row.me .cv-bub{border-radius:20px 20px 6px 20px;background:linear-gradient(150deg,color-mix(in srgb,var(--acc) 86%,#fff),var(--acc) 55%,color-mix(in srgb,var(--acc) 82%,#000));color:var(--accink);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 70%,#000),0 12px 22px -12px var(--acc)}\n.cv-full .cv-row.me .cv-it{color:var(--accink)}\n.cv-full .cv-row.me .cv-pr{color:color-mix(in srgb,var(--accink) 92%,transparent)}\n.cv-full .cv-row.me .cv-bn{color:color-mix(in srgb,var(--accink) 78%,transparent)}\n.cv-full .cv-row.me .cv-sub{border-top-color:color-mix(in srgb,var(--accink) 30%,transparent)}\n.cv-full .cv-spk{right:10px;top:10px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);opacity:1;font-size:0;transition:transform .15s}\n.cv-full .cv-spk svg{width:15px;height:15px}\n.cv-full .cv-row.me .cv-spk{background:color-mix(in srgb,var(--accink) 22%,transparent);color:var(--accink)}\n.cv-full .cv-bub:active .cv-spk{transform:scale(1.25)}\n.cv-full .cv-q{display:flex;align-items:center;gap:10px;margin:26px 2px 12px;font-size:17.5px}\n.cv-full .cv-q::before{content:"";flex:0 0 5px;height:22px;border-radius:4px;background:linear-gradient(180deg,#1cb0f6,var(--acc))}\n.cv-full .cv-bd.fresh .cv-q{animation:cvfade .4s .12s both}\n@keyframes cvfade{from{opacity:0;transform:translateY(10px)}}\n.cv-full .cv-ops{gap:12px;counter-reset:op}\n.cv-full .cv-ops button{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;padding:13px 16px 13px 13px;border:0;border-radius:18px;background:var(--card);box-shadow:0 0 0 1.5px var(--line),0 10px 18px -14px rgba(0,0,0,.5);font-size:17px;font-weight:650;line-height:1.35;-webkit-tap-highlight-color:transparent;transition:transform .15s,box-shadow .2s,background .2s}\n.cv-full .cv-ops button::before{counter-increment:op;content:counter(op,bengali);flex:0 0 32px;height:32px;display:grid;place-items:center;border-radius:10px;font-size:14px;font-weight:800;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent) inset}\n.cv-full .cv-ops button:active{transform:scale(.985);border:0;background:color-mix(in srgb,var(--acc) 9%,var(--card));box-shadow:0 0 0 2px var(--acc),0 6px 12px -8px var(--acc)}\n.cv-full .cv-bd.fresh .cv-ops button{animation:cvopt .5s cubic-bezier(.2,1.1,.3,1) both}\n.cv-full .cv-bd.fresh .cv-ops button:nth-child(1){animation-delay:.1s}\n.cv-full .cv-bd.fresh .cv-ops button:nth-child(2){animation-delay:.2s}\n.cv-full .cv-bd.fresh .cv-ops button:nth-child(3){animation-delay:.3s}\n.cv-full .cv-bd.fresh .cv-ops button:nth-child(4){animation-delay:.4s}\n@keyframes cvopt{from{opacity:0;transform:translateY(16px) scale(.97)}}\n.cv-full .cv-prompt{border:0;border-radius:18px;background:linear-gradient(135deg,var(--card),color-mix(in srgb,var(--acc) 7%,var(--card)));box-shadow:0 0 0 1.5px var(--line),0 10px 18px -14px rgba(0,0,0,.5)}\n.cv-full .cv-tok{border:0;border-radius:14px;box-shadow:0 0 0 1.5px var(--line),0 3px 0 var(--line);transition:transform .12s,box-shadow .12s}\n.cv-full .cv-tok:active{transform:translateY(2px);box-shadow:0 0 0 1.5px var(--acc),0 1px 0 var(--acc)}\n.cv-full .cv-tok.used{box-shadow:none}\n.cv-full .cv-redo{border-radius:16px;border-width:1.5px}\n.cv-full .cv-ft{position:relative;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:0;border-radius:24px 24px 0 0;background:var(--card);box-shadow:0 -12px 30px -16px rgba(0,0,0,.4)}\n.cv-full .cv-fb{animation:cvsheet .42s cubic-bezier(.2,1.1,.3,1)}\n@keyframes cvsheet{from{transform:translateY(100%)}}\n.cv-full .cv-fb.ok{background:linear-gradient(180deg,color-mix(in srgb,#0b9a70 22%,var(--card)),color-mix(in srgb,#0b9a70 10%,var(--card)))}\n.cv-full .cv-fb.bad{background:linear-gradient(180deg,color-mix(in srgb,#d94c42 20%,var(--card)),color-mix(in srgb,#d94c42 9%,var(--card)));animation:cvsheet .42s cubic-bezier(.2,1.1,.3,1),cvshake .45s .4s}\n@keyframes cvshake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}\n.cv-full .cv-fbi{box-shadow:0 8px 14px -6px rgba(0,0,0,.4);animation:cvbounce .6s .2s cubic-bezier(.2,1.8,.4,1) both}\n@keyframes cvbounce{from{transform:scale(0) rotate(-45deg)}}\n.cv-xp{position:absolute;right:16px;top:-18px;padding:5px 12px;border-radius:20px;background:linear-gradient(135deg,#ffc83a,#ff9600);color:#fff;font-size:13px;font-weight:800;box-shadow:0 8px 16px -8px #ff9600;pointer-events:none;animation:cvxp 1.6s .4s ease-out both}\n@keyframes cvxp{0%{opacity:0;transform:translateY(16px) scale(.6)}18%{opacity:1;transform:translateY(0) scale(1.1)}70%{opacity:1;transform:translateY(-14px) scale(1)}100%{opacity:0;transform:translateY(-36px)}}\n.cv-full .cv-go{position:relative;overflow:hidden;min-height:56px;border:0;border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 84%,#fff),var(--acc));box-shadow:0 4px 0 color-mix(in srgb,var(--acc) 62%,#000),0 14px 22px -12px var(--acc);transition:transform .1s,box-shadow .1s}\n.cv-full .cv-go:active{transform:translateY(4px);border:0;box-shadow:0 0 0 color-mix(in srgb,var(--acc) 62%,#000),0 4px 8px -6px var(--acc)}\n.cv-full .cv-go::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.38),transparent);transform:skewX(-20deg);animation:cvsweep 3.2s 1s ease-in-out infinite;pointer-events:none}\n@keyframes cvsweep{55%,100%{left:140%}}\n.cv-full .cv-go:disabled{background:var(--line);color:var(--mut);box-shadow:0 4px 0 color-mix(in srgb,var(--line) 70%,#000);transform:none}\n.cv-full .cv-go:disabled::after,.cv-full .cv-go.cv-alt::after,.cv-full .cv-go.cv-ghost::after{display:none}\n.cv-full .cv-go.cv-red{background:linear-gradient(180deg,#f0645a,#e5483d);color:#fff;box-shadow:0 4px 0 #a62a22,0 14px 22px -12px #e5483d}\n.cv-full .cv-go.cv-alt{background:var(--card);color:var(--acc);box-shadow:0 0 0 1.5px var(--line),0 4px 0 var(--line)}\n.cv-full .cv-go.cv-ghost{background:transparent;box-shadow:none}\n.cv-full .cv-big{filter:drop-shadow(0 14px 18px rgba(0,0,0,.28));animation:cvpop .6s cubic-bezier(.2,1.6,.4,1),cvfloat 3s .8s ease-in-out infinite}\n@keyframes cvfloat{50%{transform:translateY(-9px)}}\n.cv-full .cv-done h2{font-size:28px;animation:cvfade .5s .2s both}\n.cv-full .cv-stats div{border-radius:18px;box-shadow:0 10px 18px -14px rgba(0,0,0,.5);animation:cvopt .55s cubic-bezier(.2,1.1,.3,1) both}\n.cv-full .cv-stats div:nth-child(1){animation-delay:.3s}\n.cv-full .cv-stats div:nth-child(2){animation-delay:.4s}\n.cv-full .cv-stats div:nth-child(3){animation-delay:.5s}\n.cv-full .cv-stats div:nth-child(4){animation-delay:.6s}\n@media (prefers-reduced-motion:reduce){.cv-full *,.cv-full *::before,.cv-full *::after,.cv-xp{animation:none!important}}';
+    document.head.appendChild(cs2);
+  })();
   /* কথোপকথন এখন আলাদা পেজ (সাইডবার/নিচের বার থেকে খোলে; সেটিংসের নেভিগেশন পেজ বাছাইয়ে যুক্ত) */
   var _gpChat = window.goPage;
   window.goPage = function (p) {
@@ -18878,7 +19705,7 @@ window.rxGoal = function (n) {
   var _ufChat = window.updateFab;
   window.updateFab = function () {
     var r = _ufChat.apply(this, arguments);
-    if (PG === 'chat') { var fb = document.getElementById('fabAdd'); if (fb) fb.style.display = 'none'; }
+    if (PG === 'chat') { var fb = document.getElementById('fabAdd'); if (fb) fb.style.display = document.getElementById('cvFull') ? 'none' : 'grid'; }
     return r;
   };
   try { if (PG === 'home' && typeof _savedRoute !== 'undefined' && _savedRoute && _savedRoute.page === 'chat') goPage('chat'); } catch (e) { ffLog(e); }
@@ -18897,17 +19724,6 @@ window.rxGoal = function (n) {
   };
   var fab = document.getElementById('fabMenu');
   if (fab && !fab.querySelector('.v45-imp')) fab.insertAdjacentHTML('beforeend', '<button type="button" class="v45-imp" onclick="ffImport()"><span class="fab-menu-ico">📥</span><span>পাঠ ইম্পোর্ট</span></button>');
-  /* ---------- গেম টাইল ---------- */
-  var _gp = window.gamesPage;
-  window.gamesPage = function () {
-    _gp.apply(this, arguments);
-    try {
-      var g = document.getElementById('gmGrid'); if (!g) return;
-      g.insertAdjacentHTML('beforeend', [['v45leech', 'w', '🩹', 'জেদি শব্দ', bn(leeches().length) + 'টি বারবার ভুল শব্দ', 'ffLeech'], ['v45cloze', 't', '🧩', 'ফাঁকা পূরণ', 'উদাহরণ বাক্যের শব্দ বসাও', 'ffCloze']].map(function (x) {
-        return '<button type="button" class="gm-tile" data-g="' + x[0] + '" data-c="' + x[1] + '" onclick="' + x[5] + '()"><span>' + x[2] + '</span><b>' + x[3] + '</b><em>' + x[4] + '</em></button>';
-      }).join(''));
-    } catch (e) { ffLog(e); }
-  };
   /* ---------- ধারণ-হার ও রিপোর্ট শেয়ার ---------- */
   function week() {
     var s = XP.S(), a = 0, c = 0, d = new Date(), days = 0;
@@ -18920,7 +19736,7 @@ window.rxGoal = function (n) {
     x.fillStyle = g; x.fillRect(0, 0, 1080, 720); x.fillStyle = '#fff'; x.textAlign = 'center';
     var F = '"Hind Siliguri",sans-serif';
     x.font = 'bold 54px ' + F; x.fillText('🇮🇹 Flash find · সাপ্তাহিক রিপোর্ট', 540, 120);
-    [[bn(w.a), 'প্রশ্ন'], [bn(w.acc) + '%', 'সঠিকতা'], [bn(w.d) + '/৭', 'অনুশীলনের দিন']].forEach(function (t, i) {
+    [[bn(w.a), 'প্রশ্ন'], [bn(w.acc) + '%', 'সঠিকতা'], [bn(w.d) + '/7', 'অনুশীলনের দিন']].forEach(function (t, i) {
       x.font = 'bold 110px ' + F; x.fillText(t[0], 190 + i * 350, 340); x.font = '40px ' + F; x.fillText(t[1], 190 + i * 350, 410);
     });
     x.font = '44px ' + F; x.fillText('🔥 ' + bn(streakN()) + ' দিনের ধারা · লেভেল ' + bn(XP.lvl(XP.S().xp) + 1), 540, 560);
@@ -18939,7 +19755,7 @@ window.rxGoal = function (n) {
       for (i = 0; i < 14; i++) { var v = s.days[dayKey(d)], a = tot(v); if (a) { tc += v.correct || 0; ta += a; } r.unshift(a ? Math.round((v.correct || 0) * 100 / a) : -1); d.setDate(d.getDate() - 1); }
       app.insertAdjacentHTML('beforeend', '<div class="card v45-rt"><h2>📈 ধারণ-হার <small>' + (ta ? 'গড় ' + bn(Math.round(tc * 100 / ta)) + '%' : '') + '</small></h2><div class="v45-bars">'
         + r.map(function (p) { return '<span><i style="height:' + (p < 0 ? 3 : Math.max(6, p)) + '%;' + (p < 0 ? 'opacity:.3' : '') + '"></i></span>'; }).join('')
-        + '</div><div class="hint">গত ১৪ দিনে প্রতিদিনের সঠিক উত্তরের হার। বার বাড়লে বোঝা যায় শব্দগুলো মনে থাকছে।</div><button type="button" class="btn alt" onclick="ffShareWeek()">📤 ছবি শেয়ার করো</button></div>');
+        + '</div><div class="hint">গত 14 দিনে প্রতিদিনের সঠিক উত্তরের হার। বার বাড়লে বোঝা যায় শব্দগুলো মনে থাকছে।</div><button type="button" class="btn alt" onclick="ffShareWeek()">📤 ছবি শেয়ার করো</button></div>');
     } catch (e) { ffLog(e); }
   };
   /* ---------- স্টিকি হেডার, ট্রানজিশন, ধীর উচ্চারণ, অ্যাক্সেসিবিলিটি ---------- */
@@ -19063,7 +19879,7 @@ window.rxGoal = function (n) {
 </script>
 
 <script type="text/plain" data-ff data-module="v48-custom">
-/* MODULE 31 — v48: লং-প্রেস করে সাজানো (হোমের ৪টি বাটন, যাত্রা ও মিশন পেজের সেকশন) */
+/* MODULE 31 — v48: লং-প্রেস করে সাজানো (হোমের 4টি বাটন, যাত্রা ও মিশন পেজের সেকশন) */
 (function () {
   var app = document.getElementById('app');
   if (!app) return;
@@ -19248,7 +20064,7 @@ window.rxGoal = function (n) {
     + '#fa .fb .ans strong{font-size:1.55rem;line-height:1.25;letter-spacing:.2px}'
     + '#fa .fb .bn{font-size:1.08rem;margin-top:2px}'
     + '#fa .fb .hint{display:inline-block;margin-top:8px;padding:5px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:13px}'
-    /* ৪টি টুল বাটন: সমান মাপের ২×২ গ্রিড */
+    /* 4টি টুল বাটন: সমান মাপের 2×2 গ্রিড */
     + '#fa .v44-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}'
     + '#fa .v44-tools>.chip,#fa .v44-tools>.spk{margin:0;min-height:46px;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;font-weight:600;font-size:14px;border-radius:14px;box-sizing:border-box}'
     + '#fa .v44-tools>.spk{order:1;background:var(--acc);color:var(--accink);border:0}'
@@ -19434,5 +20250,89 @@ window.rxGoal = function (n) {
 })();
 </script>
 
+<script>
+/* অ্যাপ-ব্যাপী ব্যাক বাটন / সোয়াইপ-ব্যাক: অ্যাপ বন্ধ না হয়ে আগের স্তরে ফেরে */
+(function () {
+  var armed = false, timer = 0, toastEl = null;
+  function top() { try { history.pushState({ ffTop: 1 }, ''); } catch (e) { } }
+  function toast(m) {
+    if (!toastEl) {
+      toastEl = document.createElement('div'); toastEl.setAttribute('role', 'status');
+      toastEl.style.cssText = 'position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99999;padding:10px 16px;border-radius:22px;background:rgba(20,20,24,.92);color:#fff;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;max-width:86%;text-align:center';
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = m; toastEl.style.opacity = '1';
+    clearTimeout(toastEl._h); toastEl._h = setTimeout(function () { toastEl.style.opacity = '0'; }, 2000);
+  }
+  function step() {
+    try {
+      if (window.ffCvBack && window.ffCvBack()) return true;
+      var nv = document.getElementById('nav');
+      if (nv && nv.classList.contains('open')) { closeNav(); return true; }
+      var fm = document.getElementById('fabMenu');
+      if (fm && fm.classList.contains('open')) { closeFabMenu(); return true; }
+      if (document.querySelector('.deck-action-menu.deck-menu-portal')) { closeDeckPopup(); return true; }
+      var ask = document.getElementById('ffAsk');
+      var ms = document.querySelectorAll('.deck-modal');
+      if (ask || ms.length) {
+        var n = ms.length;
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        ms = document.querySelectorAll('.deck-modal');
+        if (ms.length >= n && n) ms[ms.length - 1].remove();
+        else if (ask && document.getElementById('ffAsk')) ask.remove();
+        return true;
+      }
+      if (document.getElementById('srIn')) { var sf = window.__ffSrFrom || 'home'; window.__ffSrFrom = ''; goPage(sf); return true; }
+      if (PG === 'fc' && FT === 'd' && CURRENT_DECK) { CURRENT_DECK = ''; rememberRoute(); renderHeaderNav(); updateFab(); fcDecks(); return true; }
+      if (PG !== 'home') { goPage('home'); return true; }
+    } catch (e) { try { ffLog(e); } catch (x) { } }
+    return false;
+  }
+  try {
+    var st = history.state;
+    if (!(st && (st.ffTop || st.ffBase))) { history.replaceState({ ffBase: 1 }, ''); top(); }
+    else if (st.ffBase) top();
+  } catch (e) { }
+  window.addEventListener('popstate', function () {
+    var st = history.state;
+    if (!st || !st.ffBase) return;
+    if (step()) { top(); return; }
+    if (armed) {
+      armed = false; clearTimeout(timer);
+      try { history.back(); } catch (e) { }
+      setTimeout(function () { if (history.state && history.state.ffBase) top(); }, 400);
+      return;
+    }
+    armed = true; toast('বের হতে আবার ব্যাক চাপুন'); top();
+    timer = setTimeout(function () { armed = false; }, 2200);
+  });
+})();
+</script>
+
+
+<script>
+/* v61 display-only: Settings page shows Western digits (0-9) instead of Bengali digits. Text nodes only; no data or logic is touched. */
+(function () {
+  var MAP = { '\u09E6': '0', '\u09E7': '1', '\u09E8': '2', '\u09E9': '3', '\u09EA': '4', '\u09EB': '5', '\u09EC': '6', '\u09ED': '7', '\u09EE': '8', '\u09EF': '9' };
+  var RE = /[\u09E6-\u09EF]/;
+  var queued = false;
+  function convert(root) {
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), n, list = [];
+    while ((n = w.nextNode())) { if (RE.test(n.nodeValue)) list.push(n); }
+    list.forEach(function (t) { t.nodeValue = t.nodeValue.replace(/[\u09E6-\u09EF]/g, function (c) { return MAP[c]; }); });
+  }
+  function run() {
+    queued = false;
+    try { var app = document.getElementById('app'); if (app && app.querySelector('#dashSec')) convert(app); } catch (e) { if (window.ffLog) ffLog(e, 'digits'); }
+  }
+  function start() {
+    var app = document.getElementById('app'); if (!app) return;
+    new MutationObserver(function () { if (!queued) { queued = true; requestAnimationFrame(run); } })
+      .observe(app, { childList: true, subtree: true, characterData: true });
+    run();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
 </body>
 </html>
