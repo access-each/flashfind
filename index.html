@@ -11294,22 +11294,30 @@ function fFile(inp) {
       window.__ffImp = 0;
       var nextDecks = IM === 'replace' ? [] : D.decks.map(function (d) { return { id: d.id, name: d.name, cards: d.cards.slice() }; });
       var added = 0, sourceToFinal = { }, finalCardIds = { };
+      var exact = IM === 'replace', usedIds = { };
+      function keepId(src, fallback) {
+        var id = /^[a-zA-Z0-9_-]{1,100}$/.test(src || '') && !usedIds[src] ? src : fallback;
+        usedIds[id] = 1;
+        return id;
+      }
       parsed.forEach(function (nd) {
-        var ex = nextDecks.filter(function (d) {
+        var ex = exact ? null : nextDecks.filter(function (d) {
           return d.name.trim().toLocaleLowerCase() === nd.name.toLocaleLowerCase();
-        })[0];
+        });
+        ex = ex && ex[0];
         if (!ex) {
-          ex = { id: nd.id, name: nd.name, cards: [] };
+          ex = { id: exact ? keepId(nd.sourceId, nd.id) : nd.id, name: nd.name, cards: [] };
           nextDecks.push(ex);
         }
         if (nd.sourceId) sourceToFinal[nd.sourceId] = ex.id;
         nd.cards.forEach(function (c) {
-          var duplicate = nextDecks.some(function (d) {
+          var duplicate = !exact && nextDecks.some(function (d) {
             return d.cards.some(function (x) { return dkey(x.it) === dkey(c.it); });
           });
           if (!duplicate) {
             var sourceCardId = c._sourceId;
             delete c._sourceId;
+            if (exact) c.id = keepId(sourceCardId, c.id);
             ex.cards.push(c);
             added++;
             if (sourceCardId) finalCardIds[sourceCardId] = c.id;
@@ -11356,6 +11364,20 @@ function fFile(inp) {
         SORT = { decks: 'name-asc', cards: 'name-asc' };
       }
       if (incomingSettings) {
+        incomingSettings = JSON.parse(JSON.stringify(incomingSettings));
+        var toFinal = function (id) { return sourceToFinal[id] || id; };
+        ['deckPins', 'deckOrder'].forEach(function (k) {
+          if (!Array.isArray(incomingSettings[k])) return;
+          var list = incomingSettings[k].map(toFinal);
+          // merge mode keeps the pins/order already on this device as well
+          if (!exact && Array.isArray(nextSettings[k])) list = k === 'deckPins' ? nextSettings[k].concat(list) : list.concat(nextSettings[k]);
+          incomingSettings[k] = Array.from(new Set(list));
+        });
+        if (incomingSettings.cardSortByDeck && typeof incomingSettings.cardSortByDeck === 'object') {
+          var sorts = { };
+          Object.keys(incomingSettings.cardSortByDeck).forEach(function (id) { sorts[toFinal(id)] = incomingSettings.cardSortByDeck[id]; });
+          incomingSettings.cardSortByDeck = sorts;
+        }
         nextSettings = IM === 'replace' ? JSON.parse(JSON.stringify(incomingSettings)) : mergeSettings(nextSettings, incomingSettings);
         if (incomingSettings.flash && Array.isArray(incomingSettings.flash.decks)) {
           var mapped = incomingSettings.flash.decks.map(function (id) { return sourceToFinal[id] || id; }).filter(function (id) {
