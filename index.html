@@ -7744,6 +7744,7 @@
   window.ffHideSplash = function () {
     if (done) return; done = true;
     window.ffSaveLook();
+    setTimeout(function () { if (window.ffNavInit) ffNavInit(); }, 0);
     var wait = Math.max(0, 1100 - (Date.now() - t0));
     setTimeout(function () {
       var s = document.getElementById('ffSplash'); if (!s) return;
@@ -11251,6 +11252,7 @@ function fcCards(id) {
     })() : '<div class="msg">কোনো কার্ড নেই।</div>') + '</div>';
 }
 function fEditC(did, cid) {
+  var keepY = window.scrollY || 0; /* এডিটের আগের স্ক্রল অবস্থান */
   var d = deckOf(did);
   if (!d) return;
   var c = d.cards.filter(function (x) { return x.id === cid; })[0];
@@ -11273,18 +11275,18 @@ function fEditC(did, cid) {
     + '<button class="edit-card-confirm" type="submit">কনফার্ম</button>' + '</form></div>';
   document.body.insertAdjacentHTML('beforeend', html);
   var modal = document.getElementById('editCardModal');
+  if (modal) modal._keepY = keepY;
   // পপ-আপটি স্ক্রিনের একদম উপরে রাখো, যাতে কিবোর্ড উঠলেও আড়াল না হয়।
-  window.scrollTo(0, 0);
+  window.scrollTo(0, keepY);
   if (modal) modal.scrollTop = 0;
   setTimeout(function () {
     var i = document.getElementById('editCardItalian');
     if (i) {
-      i.focus();
+      i.focus({ preventScroll: true });
       i.select();
-      window.scrollTo(0, 0);
+      window.scrollTo(0, keepY);
       if (modal) {
         modal.scrollTop = 0;
-        modal.scrollIntoView({ block: 'start', behavior: 'auto' });
       }
     }
   }, 80);
@@ -11296,7 +11298,7 @@ function fEditC(did, cid) {
         m.scrollTop = 0;
         m.style.height = Math.max(180, vv.height) + 'px';
       }
-      window.scrollTo(0, 0);
+      window.scrollTo(0, keepY);
     };
     vv.addEventListener('resize', keepTop);
     modal._vvKeepTop = keepTop;
@@ -11307,6 +11309,14 @@ function closeEditCard() {
   if (m) {
     if (window.visualViewport && m._vvKeepTop) window.visualViewport.removeEventListener('resize', m._vvKeepTop);
     m.remove();
+    var y = m._keepY;
+    if (typeof y === 'number') {
+      /* তালিকা নতুন করে আঁকা ও কিবোর্ড বন্ধ হওয়ার পরও আগের জায়গায় রাখো */
+      var back = function () { if (!document.getElementById('editCardModal')) window.scrollTo({ top: y, behavior: 'instant' }); };
+      requestAnimationFrame(back);
+      setTimeout(back, 120);
+      setTimeout(back, 350);
+    }
   }
 }
 function saveEditCard(did, cid) {
@@ -20971,6 +20981,75 @@ function ffImportDecks(o, mode) {
     toastEl.textContent = m; toastEl.style.opacity = '1';
     clearTimeout(toastEl._h); toastEl._h = setTimeout(function () { toastEl.style.opacity = '0'; }, 2000);
   }
+  /* ---- পেজের ইতিহাস: ব্যাক দিলে ঠিক আগের পেজে ফেরে ---- */
+  var PAGES = ['goPage', 'fcTab', 'fcHome', 'fcDecks', 'fcCards', 'fcDeckPracticeHome', 'fcDay', 'fcBuckets', 'fcSettings',
+    'homePage', 'gamesPage', 'mainSettings', 'rwPage', 'jrPage', 'mePage', 'mbPage', 'wkPage', 'lnHome'];
+  var stack = [], depth = 0, leaf = '', seq = 0, restoring = false;
+  function host() { return document.getElementById('app'); }
+  function mark(v) { var h = host(); if (h && h.firstElementChild) h.firstElementChild.setAttribute('data-ffview', v.id); }
+  function onScreen(v) { return !!document.querySelector('#app > [data-ffview="' + v.id + '"]'); }
+  function record(fn, args) {
+    var deck = PG === 'fc' && FT === 'd' ? CURRENT_DECK || '' : '';
+    var key = [leaf, PG, PG === 'fc' ? FT : '', deck].join('|');
+    var v = { id: ++seq, key: key, fn: fn, args: args, pg: PG, ft: FT, deck: CURRENT_DECK, y: 0 };
+    for (var i = stack.length - 1; i >= 0; i--) if (stack[i].key === key) { v.y = stack[i].y; stack.length = i; break; }
+    stack.push(v);
+    if (stack.length > 40) stack.splice(1, 1);
+    mark(v);
+  }
+  window.ffNavInit = function () {
+    if (stack.length || typeof window.goPage !== 'function') return;
+    PAGES.forEach(function (name) {
+      var old = window[name];
+      if (typeof old !== 'function') return;
+      window[name] = function () {
+        var args = [].slice.call(arguments);
+        if (!depth && !restoring && stack.length) stack[stack.length - 1].y = window.scrollY || 0;
+        if (name !== 'goPage' && name !== 'fcTab') leaf = name;
+        depth++;
+        try { return old.apply(this, args); }
+        finally { if (!--depth && !restoring) record(name, args); }
+      };
+    });
+    stack.push({ id: ++seq, key: 'homePage|home||', fn: 'goPage', args: ['home'], pg: 'home', ft: FT, deck: '', y: 0 });
+    if (PG === 'home') mark(stack[0]);
+    else { leaf = PG; record('goPage', [PG]); }
+  };
+  function show(v) {
+    restoring = true;
+    try {
+      PG = v.pg; FT = v.ft; CURRENT_DECK = v.deck;
+      rememberRoute(); nav(); renderHeaderNav(); updateFab();
+      var fn = v.deck && v.fn === 'fcCards' && !deckOf(v.deck) ? 'fcDecks' : v.fn;
+      window[fn].apply(null, v.args);
+      mark(v);
+      window.scrollTo(0, v.y);
+    } finally { restoring = false; }
+  }
+  function pageBack() {
+    if (!stack.length) return false;
+    var cur = stack[stack.length - 1];
+    if (!onScreen(cur)) {                 /* গেম/কুইজের মতো ভেতরের স্ক্রিন → যে পেজ থেকে খোলা হয়েছিল */
+      var before = host().innerText;
+      show(cur);
+      if (host().innerText !== before) return true;
+    }
+    if (stack.length < 2) return false;
+    stack.pop();
+    show(stack[stack.length - 1]);
+    return true;
+  }
+  function closeLayer() {
+    var list = document.querySelectorAll('[role="dialog"],[aria-modal="true"]');
+    for (var i = list.length - 1; i >= 0; i--) {
+      var el = list[i];
+      if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+      var x = el.querySelector('[aria-label*="বন্ধ"],[class*="close"]');
+      if (x) x.click(); else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      return !el.isConnected || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden';
+    }
+    return false;
+  }
   function step() {
     try {
       if (window.ffCvBack && window.ffCvBack()) return true;
@@ -20989,28 +21068,36 @@ function ffImportDecks(o, mode) {
         else if (ask && document.getElementById('ffAsk')) ask.remove();
         return true;
       }
-      if (document.getElementById('srIn')) { var sf = window.__ffSrFrom || 'home'; window.__ffSrFrom = ''; goPage(sf); return true; }
-      if (PG === 'fc' && FT === 'd' && CURRENT_DECK) { CURRENT_DECK = ''; rememberRoute(); renderHeaderNav(); updateFab(); fcDecks(); return true; }
-      if (PG !== 'home') { goPage('home'); return true; }
+      if (closeLayer()) return true;
+      if (pageBack()) return true;
     } catch (e) { try { ffLog(e); } catch (x) { } }
     return false;
   }
+  /* ---- ব্রাউজার হিস্ট্রি ----
+     Android Chrome ব্যবহারকারীর ট্যাপ ছাড়া যোগ করা এন্ট্রি এড়িয়ে যায়, তাই ট্যাপের সময়ই কয়েকটি গার্ড রাখা হয়। */
+  var cur = 0, exiting = false;
   try {
-    var st = history.state;
-    if (!(st && (st.ffTop || st.ffBase))) { history.replaceState({ ffBase: 1 }, ''); top(); }
-    else if (st.ffBase) top();
+    if (history.state && history.state.ffN) cur = history.state.ffN;
+    else history.replaceState({ ffN: 0 }, '');
   } catch (e) { }
+  function push() { try { history.pushState({ ffN: cur + 1 }, ''); cur++; } catch (e) { } }
+  function refill() { while (!exiting && cur < 12) { var was = cur; push(); if (cur === was) break; } }
+  document.addEventListener('click', function () { armed = false; setTimeout(refill, 0); }, true);
   window.addEventListener('popstate', function () {
     var st = history.state;
-    if (!st || !st.ffBase) return;
-    if (step()) { top(); return; }
+    if (!st || typeof st.ffN !== 'number') return;
+    var back = st.ffN < cur;
+    cur = st.ffN;
+    if (exiting || !back) return;
+    if (step()) { if (!cur) push(); return; }
     if (armed) {
-      armed = false; clearTimeout(timer);
-      try { history.back(); } catch (e) { }
-      setTimeout(function () { if (history.state && history.state.ffBase) top(); }, 400);
+      armed = false; clearTimeout(timer); exiting = true;
+      try { history.go(-(cur + 1)); if (cur) setTimeout(function () { history.back(); }, 150); } catch (e) { }
+      setTimeout(function () { exiting = false; }, 800);
       return;
     }
-    armed = true; toast('বের হতে আবার ব্যাক চাপুন'); top();
+    armed = true; toast('বের হতে আবার ব্যাক চাপুন');
+    if (!cur) push();
     timer = setTimeout(function () { armed = false; }, 2200);
   });
 })();
