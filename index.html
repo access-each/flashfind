@@ -6661,6 +6661,25 @@
       font-size: 2rem;
     }
 
+    .wd-stack { position: relative; margin: 0 6px 12px; isolation: isolate; }
+    .wd-stack::before, .wd-stack::after {
+      content: ''; position: absolute; inset: 0; z-index: -1;
+      background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    }
+    .wd-stack::before { transform: translateY(6px) rotate(-4.5deg); }
+    .wd-stack::after { transform: translateY(10px) rotate(2.5deg); opacity: .6; }
+    .ds-word.wd-card {
+      min-height: 150px; display: flex; flex-direction: column; justify-content: center;
+      padding: 18px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+      box-shadow: 0 4px 14px rgba(0,0,0,.08); cursor: pointer; touch-action: pan-y;
+      user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+      transition: transform .24s ease, opacity .24s ease;
+    }
+    .ds-word.wd-card.wd-drag { transition: none; cursor: grabbing; }
+    .wd-card.wd-in { animation: wdIn .25s ease-out; }
+    @keyframes wdIn { from { transform: scale(.94); opacity: .4; } }
+    @media (prefers-reduced-motion: reduce) { .ds-word.wd-card { transition: none; animation: none; } }
+
     .ds-row {
       border-top: 1px solid var(--line);
     }
@@ -7681,8 +7700,8 @@
 @keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
 #ffSplash .sp-stack{position:relative;width:132px;height:168px;perspective:900px}
 #ffSplash .sp-card{position:absolute;inset:0;border-radius:24px;background:#fff;box-shadow:0 18px 40px rgba(0,0,0,.28)}
-#ffSplash .sp-card.back1{transform:translate(-14px,10px) rotate(-9deg);background:var(--sp-c1,#d1fae5);opacity:.85}
-#ffSplash .sp-card.back2{transform:translate(14px,6px) rotate(8deg);background:var(--sp-c2,#a7f3d0);opacity:.9}
+#ffSplash .sp-card.back1{transform:translate(-14px,10px) rotate(-11deg);background:var(--sp-c1,#d1fae5);opacity:.85}
+#ffSplash .sp-card.back2{transform:translate(14px,6px) rotate(10deg);background:var(--sp-c2,#a7f3d0);opacity:.9}
 #ffSplash .sp-flip{position:absolute;inset:0;transform-style:preserve-3d;animation:spFlip 2.4s cubic-bezier(.6,.05,.25,1) infinite}
 #ffSplash .sp-face{position:absolute;inset:0;border-radius:24px;background:#fff;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 18px 40px rgba(0,0,0,.28)}
@@ -12405,17 +12424,7 @@ window.rxGoal = function (n) {
     calendar: function (X) { return { h: calBody() }; },
     word: function (X) {
       if (!X.cs.length) return { h: '<div class="hint">কার্ড যোগ করলে প্রতিদিন একটি শব্দ এখানে আসবে।</div>' };
-      var pool = wordPool(X.cs);
-      if (!pool.list.length) return { h: '<div class="hint">সব শব্দ তোমার ভালো জানা 🎉 নতুন কার্ড যোগ করো।</div>' };
-      var c = pool.list[WOFF % pool.list.length], hide = !!dOpt('word', 'hide', false);
-      return {
-        h: '<div class="ds-word"><div class="hint" style="margin:0 0 6px">' + pool.tag + '</div><div class="big" lang="it">' + esc(c.it)
-          + '</div><button class="spk" onclick="rxSay(\'' + c.id + '\')">🔊 শোনো</button>'
-          + (hide ? '<div style="margin-top:12px"><button class="chip" data-m="' + esc(c.bn)
-            + '" onclick="dsShow(this)">অর্থ দেখো</button></div>' : '<div class="bn" style="margin-top:10px">' + esc(c.bn) + '</div>')
-          + (c.note ? '<div class="hint">' + esc(c.note) + '</div>' : '')
-          + '<div style="margin-top:12px"><button class="chip" onclick="dsWordNext()">🔄 আরেকটি শব্দ</button></div></div>'
-      };
+      return { h: wcStage() };
     },
     weak: function (X) {
       var n = +dOpt('weak', 'n', 5),
@@ -12423,7 +12432,7 @@ window.rxGoal = function (n) {
         w = X.cs.filter(function (c) { return (c.lv || 0) <= mx; }).sort(function (a, b) { return (a.lv || 0) - (b.lv || 0); }).slice(0, n);
       if (!w.length) return null;
       return { h: w.map(function (c) {
-        return '<div class="rx-row"><span><strong>' + esc(c.it) + '</strong><br><small>' + esc(c.bn)
+        return '<div class="rx-row"><span><strong lang="it" data-art="1">' + wcArt(c.it) + '</strong><br><small>' + esc(c.bn)
           + '</small></span><button class="spk" onclick="rxSay(\'' + c.id
           + '\')" aria-label="শুনো">🔊</button></div>';
       }).join('') };
@@ -12668,11 +12677,11 @@ window.rxGoal = function (n) {
     if (r.raw) return r.h;
     var c = dcfg(), f = !!c.fold[id];
     return '<section class="card ds-sec ' + (r.cls || '') + (f ? ' folded' : '') + '" data-ds="'
-      + id + '"><div class="ds-h"><h2>' + esc(dTitle(id)) + (r.sm ? ' <small>' + r.sm + '</small>' : '')
+      + id + '">' + (id === 'word' ? '<div class="ds-b" style="display:block">' + r.h + '</div></section>' : '<div class="ds-h"><h2>' + esc(dTitle(id)) + (r.sm ? ' <small>' + r.sm + '</small>' : '')
       + '</h2>'
       + (c.nofold ? '' : '<button type="button" class="ds-fold" onclick="dsFold(\'' + id
         + '\')" aria-label="ভাঁজ করো বা খোলো" aria-expanded="' + (!f) + '">' + (f ? '▸' : '▾')
-        + '</button>') + '</div><div class="ds-b">' + r.h + '</div></section>';
+        + '</button>') + '</div><div class="ds-b">' + r.h + '</div></section>');
   }
   window.dsFold = function (id) {
     var c = dcfg();
@@ -12699,7 +12708,261 @@ window.rxGoal = function (n) {
     qaDeck();
     fcCards(id);
   };
-  window.dsWordNext = function () {
+  /* আজকের শব্দ: স্থির মাপের তাস, মসৃণ সোয়াইপ, ট্যাপে উচ্চারণ */
+(function () {
+var d = null, anim = false, moved = false;
+window.wcArt = function (t) {
+var m = /^(l['’]|un['’])/i.exec(t) || /^(il|lo|la|i|gli|le|uno|una|un)(?=\s)/i.exec(t);
+if (!m) return esc(t);
+var w = m[1].toLowerCase(), g = /^(la|le|una|un['’])$/.test(w) ? 'f' : /^l['’]$/.test(w) ? 'x' : 'm';
+return '<span class="v44-ar ' + g + '">' + esc(m[1]) + '</span>' + esc(t.slice(m[1].length));
+};
+var L = [], done = null;
+/* আজকের তাসের থোকা: লক্ষ্য, উত্তর, ভুল, সঠিকতা ও প্র্যাকটিস সময় থেকে হিসাব */
+var KEY = '', INFO = '';
+function list() {
+var cs = [], miss = {}, t = statDay(), day = dayKey(), goal = 10;
+D.decks.forEach(function (x) { cs = cs.concat(x.cards); });
+try { miss = window.__ffXp.S().miss || {}; } catch (e) { ffLog(e); }
+try { goal = ffGoal() || 10; } catch (e) { ffLog(e); }
+function m(c) { return miss[c.id] ? miss[c.id].n : 0; }
+function lv(c) { return Number(c.lv) || 0; }
+function h(c) { var x = day + c.id, v = 0; for (var i = 0; i < x.length; i++) v = (v * 31 + x.charCodeAt(i)) >>> 0; return v; }
+var ok = t.correct || 0, bad = t.wrong || 0, done_ = ok + bad, min = Math.floor((t.secs || 0) / 60), now = Date.now();
+var aOk = 0, aAll = 0;
+try { recentDays(7).forEach(function (x) { aOk += x.correct || 0; aAll += (x.correct || 0) + (x.wrong || 0); }); } catch (e) { ffLog(e); }
+var acc = aAll ? aOk / aAll : .7;
+INFO = 'লক্ষ্য ' + bn(done_) + '/' + bn(goal) + ' · ভুল ' + bn(bad) + ' · ' + bn(min) + ' মিনিট';
+/* দুর্বল কার্ড: ভুল-খাতার কার্ড ও লেভেল 4-এর নিচের কার্ড */
+function score(c) { return m(c) * 4 + (4 - Math.min(4, lv(c))) + (c.due && c.due <= now ? 1 : 0); }
+function order(a, b) { return score(b) - score(a) || h(a) - h(b); }
+var weak = cs.filter(function (c) { return m(c) || lv(c) < 4; }).sort(order);
+var nMiss = weak.filter(m).length, left = Math.max(0, goal - done_);
+var n = left * .3 + Math.min(15, nMiss) + Math.min(8, bad * .5);
+n *= acc < .6 ? 1.2 : acc > .85 ? .8 : 1;
+n *= Math.max(.6, 1 - min / 100); /* অনেকক্ষণ পড়লে থোকা হালকা */
+n = Math.max(5, Math.min(40, Math.round(n)));
+var key = [day, goal, done_, bad, min - min % 10, cs.length, weak.map(function (c) { return c.id + ':' + lv(c) + ':' + m(c); }).join()].join('|');
+if (key === KEY) return L;
+KEY = key;
+/* সব মুখস্থ হলেও কিছু তাস থাকবে */
+var pool = weak.length ? weak.slice(0, Math.ceil(n * .75)) : cs.slice().sort(function (a, b) { return h(a) - h(b); }).slice(0, Math.min(n, 5));
+var items = pool.map(function (c) { return { c: c, r: !weak.length ? 1 : m(c) >= 3 ? 3 : (m(c) || lv(c) === 0) ? 2 : 1, used: 0 }; });
+var out = [], gap = Math.min(4, items.length - 1);
+while (out.length < n) {
+var recent = gap ? out.slice(-gap) : [], pick = null;
+items.forEach(function (x) {
+if (x.used >= x.r || recent.indexOf(x.c) >= 0 || (gap === 0 && out.length)) return;
+if (!pick || x.used < pick.used) pick = x; /* আগে সবাই একবার, তারপর পুনরাবৃত্তি */
+});
+if (!pick) break;
+pick.used++; out.push(pick.c);
+}
+var saved = D.settings && D.settings.wcPos;
+WOFF = saved && saved.k === hash(key) ? saved.i : 0;
+return out;
+}
+function hash(x) { var v = 0; for (var i = 0; i < x.length; i++) v = (v * 31 + x.charCodeAt(i)) >>> 0; return v; }
+function remember() { D.settings = D.settings || {}; D.settings.wcPos = { k: hash(KEY), i: WOFF }; svDebounced(600); }
+/* প্র্যাকটিস সময়: স্ক্রিন খোলা ও শেষ এক মিনিটে ছোঁয়া থাকলে গোনা হয় (হোম ও সেটিংস বাদে) */
+var touched = 0;
+['pointerdown', 'keydown'].forEach(function (type) { window.addEventListener(type, function () { touched = Date.now(); }, true); });
+setInterval(function () {
+if (document.visibilityState !== 'visible' || Date.now() - touched > 60000 || typeof PG === 'undefined' || PG === 'home' || PG === 'settings') return;
+var t = statDay(); t.secs = (t.secs || 0) + 15; svDebounced(2000);
+}, 15000);
+function face(l, i, cls) {
+var c = l[((i % l.length) + l.length) % l.length], hide = !!dOpt('word', 'hide', false);
+var lv = Math.max(0, Math.min(6, Number(c.lv) || 0)),
+corner = '<span class="wc-ix" aria-hidden="true"><b>' + bn(lv) + '</b><i>' + ['•','♣','♦','♥','♠','♛','♚'][lv] + '\uFE0E</i></span>';
+return '<div class="wc wc-lv' + lv + ' ' + cls + '" data-i="' + i + '" data-id="' + c.id + '"' + (cls === 'wc-top' ? ' role="button" tabindex="0" aria-label="ট্যাপ করলে উচ্চারণ, সোয়াইপ করলে অন্য শব্দ"' : ' aria-hidden="true"')
++ '>' + corner + corner + '<div class="wc-in">' + (dOpt('word', 'it', true) ? '<div class="wc-it" lang="it" data-art="1">' + wcArt(c.it) + '</div>' : '')
++ (!dOpt('word', 'bn', true) ? '' : hide ? '<div><button class="chip" data-m="' + esc(c.bn) + '" onclick="dsShow(this)">অর্থ দেখো</button></div>' : '<div class="wc-bn">' + esc(c.bn) + '</div>')
++ (c.note && dOpt('word', 'pr', true) ? '<div class="wc-pr">' + esc(c.note) + '</div>' : '') + '</div></div>';
+}
+/* লেখা কার্ডে না ধরলে নিজে থেকে ছোট হয় */
+function fit(card) {
+var b = card.querySelector('.wc-in'), s = 1;
+function over() { return b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1; }
+b.classList.remove('wc-break');
+card.style.setProperty('--fit', 1);
+while (b.clientHeight && s > .4 && over()) card.style.setProperty('--fit', s -= .05);
+if (b.clientHeight && over()) b.classList.add('wc-break');
+}
+function fitAll() { [].forEach.call(document.querySelectorAll('.wc'), fit); }
+var PX = { w: [250, 160, 400], fi: [34, 14, 72], fb: [20, 10, 48], fp: [22, 10, 52] };
+window.wcPx = function (k) {
+var r = PX[k], v = parseInt(dOpt('word', k, r[0]), 10);
+return v >= 0 ? Math.max(r[1], Math.min(r[2], v)) : r[0];
+};
+window.wcRange = function (k) { return PX[k]; };
+/* বাকি তাস অনুযায়ী পেছনে কয়টি তাস দেখা যাবে (সর্বোচ্চ ৫) */
+function layers() {
+var left = L.length - WOFF;
+return Math.max(0, Math.min(5, left - 1, Math.ceil(5 * left / L.length)));
+}
+function countHtml() {
+var left = L.length - WOFF;
+return '<b>' + (left ? 'বাকি ' + bn(left) + 'টি তাস' : 'বাকি নেই') + '</b><span><i style="width:' + (100 * left / L.length) + '%"></i></span><small>' + INFO + '</small>';
+}
+function endHtml() {
+return '<div class="wc-end"><div class="wc-rain" aria-hidden="true">' + ['♠','♥','♦','♣','♥','♠','♦','♣'].map(function (x, i) {
+return '<i style="left:' + (6 + i * 12) + '%;animation-delay:' + (i * 90) + 'ms">' + x + '\uFE0E</i>';
+}).join('') + '</div><b>🎉 সব তাস শেষ!</b><small>' + bn(L.length) + 'টি তাস দেখা হলো</small><button class="chip" onclick="wcRestart()">↻ আবার সাজাও</button></div>';
+}
+function cardsHtml() {
+if (WOFF >= L.length) return endHtml();
+return (WOFF + 1 < L.length ? face(L, WOFF + 1, 'wc-under') : '') + face(L, WOFF, 'wc-top');
+}
+window.wcStage = function () {
+if (done) done();
+L = list();
+WOFF = Math.max(0, Math.min(WOFF, L.length));
+setTimeout(fitAll, 0);
+if (document.fonts) document.fonts.ready.then(fitAll);
+var px = window.wcPx, n = layers(), back = '';
+for (var i = 0; i < 5; i++) back += '<i class="wc-bk' + (i < 5 - n ? ' gone' : '') + '"></i>';
+return '<div class="wc-wrap" style="--w:' + px('w') + 'px;--fi:' + px('fi') + 'px;--fb:' + px('fb') + 'px;--fp:' + px('fp') + 'px">'
++ '<div class="wc-stage">' + back + cardsHtml() + '</div><div class="wc-count" aria-live="polite">' + countHtml() + '</div></div>';
+};
+/* উপরের (বেশি ছড়ানো) তাস আগে ঝরে পড়ে */
+function sync(stage) {
+var n = layers();
+[].forEach.call(stage.querySelectorAll('.wc-bk'), function (x, i) { x.classList.toggle('gone', i < 5 - n); });
+stage.parentNode.querySelector('.wc-count').innerHTML = countHtml();
+}
+window.wcRestart = function () {
+var stage = document.querySelector('.wc-stage');
+if (!stage) return;
+WOFF = 0;
+remember();
+[].forEach.call(stage.querySelectorAll('.wc,.wc-end'), function (x) { x.remove(); });
+stage.insertAdjacentHTML('beforeend', cardsHtml());
+fitAll();
+sync(stage);
+};
+function under(stage) { return stage.querySelector('.wc-under'); }
+function move(el, t, x, y, o) {
+el.style.transition = t;
+el.style.transform = x === null ? '' : 'translate3d(' + x + 'px,' + y + 'px,0) rotate(' + (x / 18) + 'deg)';
+el.style.opacity = o === undefined ? '' : o;
+}
+function fling(card, dir, y) {
+var stage = card.parentNode, u = under(stage), out = -dir * (stage.offsetWidth + 160), timer;
+anim = true;
+WOFF++;
+remember();
+sync(stage);
+if (u) { u.style.transition = 'transform .24s ease'; u.style.transform = 'none'; }
+move(card, 'transform .24s ease-out, opacity .24s ease-out', out, y, 0);
+done = function () {
+done = null; anim = false; clearTimeout(timer);
+if (!stage.isConnected) return;
+card.remove();
+if (!u) { stage.insertAdjacentHTML('beforeend', endHtml()); return; }
+u.classList.remove('wc-under'); u.classList.add('wc-top');
+u.style.transition = ''; u.style.transform = '';
+u.setAttribute('role', 'button'); u.setAttribute('tabindex', '0'); u.removeAttribute('aria-hidden');
+if (WOFF + 1 < L.length) { u.insertAdjacentHTML('beforebegin', face(L, WOFF + 1, 'wc-under')); fit(u.previousSibling); }
+};
+timer = setTimeout(done, 240);
+}
+document.addEventListener('pointerdown', function (e) {
+moved = false;
+var c = e.target.closest && e.target.closest('.wc-stage');
+if (!c) return;
+if (done) done();
+c = c.querySelector('.wc-top');
+if (!c || e.target.closest('button') || e.button > 0) return;
+d = { c: c, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, v: 0, x: e.clientX, t: e.timeStamp, on: false, raf: 0 };
+});
+document.addEventListener('pointermove', function (e) {
+if (!d) return;
+d.dx = e.clientX - d.x0; d.dy = (e.clientY - d.y0) * .2;
+if (!d.on) {
+if (Math.abs(d.dx) < 4 || Math.abs(d.dx) < Math.abs(e.clientY - d.y0)) return;
+d.on = moved = true;
+try { d.c.setPointerCapture(e.pointerId); } catch (x) { }
+}
+if (e.timeStamp > d.t) d.v = (e.clientX - d.x) / (e.timeStamp - d.t);
+d.x = e.clientX; d.t = e.timeStamp;
+if (d.raf) return;
+var g = d;
+g.raf = requestAnimationFrame(function () {
+g.raf = 0;
+if (d !== g) return;
+move(g.c, 'none', g.dx, g.dy);
+});
+});
+function end(e) {
+if (!d) return;
+var g = d; d = null;
+if (!g.on) return;
+if (g.raf) cancelAnimationFrame(g.raf);
+var quick = Math.abs(g.v) > .45 && g.v * g.dx > 0 && e.timeStamp - g.t < 100;
+if (e.type === 'pointerup' && (Math.abs(g.dx) > 60 || quick)) return fling(g.c, g.dx < 0 ? 1 : -1, g.dy);
+move(g.c, 'transform .4s cubic-bezier(.2,.9,.3,1.25)', null);
+}
+document.addEventListener('pointerup', end);
+document.addEventListener('pointercancel', end);
+window.addEventListener('resize', fitAll);
+/* তাসের ওপর টাচ শুধু তাসের: অন্য সোয়াইপ হ্যান্ডলার বা ব্রাউজারের ডানে-টানা (ব্যাক) যেন কেড়ে না নেয় */
+['touchstart', 'touchmove', 'touchend'].forEach(function (type) {
+window.addEventListener(type, function (e) {
+if (!e.target.closest || !e.target.closest('.wc-stage')) return;
+e.stopPropagation();
+if (type === 'touchmove' && d && e.cancelable && Math.abs(e.touches[0].clientX - d.x0) > Math.abs(e.touches[0].clientY - d.y0)) e.preventDefault();
+}, { capture: true, passive: type !== 'touchmove' });
+});
+document.addEventListener('click', function (e) {
+var c = e.target.closest && e.target.closest('.wc-top');
+if (c && !moved && !anim && !e.target.closest('button')) rxSay(c.getAttribute('data-id'));
+});
+document.addEventListener('keydown', function (e) {
+var c = e.target.classList && e.target.classList.contains('wc-top') && e.target;
+if (!c || anim) return;
+if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rxSay(c.getAttribute('data-id')); }
+if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') fling(c, e.key === 'ArrowLeft' ? 1 : -1, 0);
+});
+var st = document.createElement('style');
+st.textContent = '#app .card:has(>.wc-stage),#app .card:has(.wc-stage){background:none!important;border:0!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important}'
++ '.wc-stage{position:relative;width:min(var(--w),calc(100% - 64px));aspect-ratio:5/7;margin:32px auto 30px;z-index:0;touch-action:pan-y}'
++ '.wc-bk{position:absolute;inset:0;z-index:-1;border-radius:14px;background:#f1ece0;border:5px solid #fbf9f3;background-color:color-mix(in srgb,var(--acc) 62%,#14221c);background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 1px,transparent 1px 8px),repeating-linear-gradient(-45deg,rgba(255,255,255,.28) 0 1px,transparent 1px 8px);box-shadow:inset 0 0 0 2px #e9e4d6,inset 0 0 0 5px color-mix(in srgb,var(--acc) 62%,#14221c),inset 0 0 0 6px rgba(255,255,255,.55),0 0 0 .5px rgba(0,0,0,.35),0 2px 3px rgba(0,0,0,.25),0 8px 16px rgba(0,0,0,.22);transition:transform .45s cubic-bezier(.4,.1,.3,1),opacity .45s ease}'
++ '.wc-bk.gone{opacity:0;transform:translate(-70px,90px) rotate(-35deg)!important}'
++ '.wc-bk:nth-child(1){transform:translate(-4px,2px) rotate(-11deg)}'
++ '.wc-bk:nth-child(2){transform:translate(5px,-3px) rotate(10deg)}'
++ '.wc-bk:nth-child(3){transform:translate(3px,4px) rotate(-8deg)}'
++ '.wc-bk:nth-child(4){transform:translate(-3px,-4px) rotate(7deg)}'
++ '.wc-bk:nth-child(5){transform:translate(2px,2px) rotate(-4.5deg)}'
++ '.wc-count small{display:block;margin-top:6px;color:var(--mut);font-size:12px}.wc-count{text-align:center;color:var(--ink);font-size:14px;margin-bottom:8px}.wc-count span{display:block;width:120px;height:5px;margin:6px auto 0;border-radius:5px;background:var(--line);overflow:hidden}.wc-count span i{display:block;height:100%;background:var(--acc);transition:width .35s ease}'
++ '.wc-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:var(--ink);border:2px dashed var(--line);border-radius:14px;overflow:hidden;animation:wcpop .5s .15s cubic-bezier(.2,.9,.3,1.4) both}.wc-end b{font-size:22px}'
++ '.wc-rain i{position:absolute;top:-30px;font-style:normal;font-size:24px;color:#d32f2f;opacity:0;animation:wcfall 1.6s ease-in both}.wc-rain i:nth-child(odd){color:var(--ink)}'
++ '@keyframes wcpop{from{opacity:0;transform:scale(.6)}}@keyframes wcfall{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(420px) rotate(320deg)}}'
++ '.wc-wrap{margin:0 -16px;padding:1px 16px;overflow-x:hidden;overflow-x:clip}'
++ '.wc-stage,.wc-stage *{touch-action:pan-y}.wc-stage{overscroll-behavior-x:contain}'
++ '.wc{position:absolute;inset:0;box-sizing:border-box;padding:48px 20px;border:0;border-radius:14px;color:#1d1b18;background:linear-gradient(150deg,#fff 0%,#fffdf8 55%,#f4efe3 100%);box-shadow:0 1px 1px rgba(0,0,0,.25),0 3px 6px rgba(0,0,0,.16),0 14px 28px rgba(0,0,0,.2);user-select:none;-webkit-user-select:none;touch-action:pan-y;will-change:transform}'
++ '.wc-ix{position:absolute;top:10px;left:11px;display:flex;flex-direction:column;align-items:center;line-height:1;color:var(--lv);font-family:Georgia,"Times New Roman",serif}'
++ '.wc-ix b{font-size:25px}.wc-ix i{font-size:20px;font-style:normal;margin-top:2px}'
++ '.wc-ix+.wc-ix{top:auto;left:auto;right:11px;bottom:10px;transform:rotate(180deg)}'
++ '.wc-top{cursor:grab}.wc-under{transform:translate(2px,3px)}'
++ '.wc-in{height:100%;display:flex;flex-direction:column;align-items:center;gap:12px;overflow:clip;text-align:center}'
++ '.wc-in>:first-child{margin-top:auto}.wc-in>:last-child{margin-bottom:auto}.wc-in>*{max-width:100%;flex:none}'
++ '.wc-it{font-size:calc(var(--fi)*var(--fit,1));font-weight:900;line-height:1.2}'
++ '.wc .v44-ar.x{color:#6b7280}'
++ '.wc-bn,.wc .bn{font-size:calc(var(--fb)*var(--fit,1));font-weight:700;line-height:1.4;color:#3d3a35}'
++ '.wc-pr{font-size:calc(var(--fp)*var(--fit,1));font-weight:800;line-height:1.4;color:var(--lv)}'
++ '.wc-break>*{overflow-wrap:anywhere}'
++ '.wc.wc-lv0{--lv:#6b7280}'
++ '.wc.wc-lv1{--lv:#d32f2f}'
++ '.wc.wc-lv2{--lv:#e06c00}'
++ '.wc.wc-lv3{--lv:#b58100}'
++ '.wc.wc-lv4{--lv:#1e8e4a}'
++ '.wc.wc-lv5{--lv:#0b87a0}'
++ '.wc.wc-lv6{--lv:#5b45c9}'
++ '@media (prefers-reduced-motion:reduce){.wc,.wc-bk{transition:none!important}.wc-end{animation:none}.wc-rain{display:none}}';
+document.head.appendChild(st);
+})();
+window.dsWordNext = function () {
     WOFF++;
     homePage();
   };
@@ -14880,7 +15143,15 @@ window.rxGoal = function (n) {
     }
     if (id === 'word') {
       var h = !!DASH.opt('word', 'hide', false);
-      return '<div class="tg"><span>অর্থ লুকানো থাকবে<small style="display:block;color:var(--mut)">ট্যাপ করলে অর্থ দেখাবে</small></span>'
+      var sw = [['it', 'ইতালিয়ান'], ['bn', 'অর্থ'], ['pr', 'উচ্চারণ']].map(function (x) {
+        var on = !!DASH.opt('word', x[0], true);
+        return '<div class="tg"><span>' + x[1] + ' দেখাবে</span>' + chip(on, on ? 'চালু' : 'বন্ধ', 'dsOptSet(\'word\',\'' + x[0] + '\',' + (!on) + ')') + '</div>';
+      }).join('');
+      var sz = [['w', 'কার্ডের প্রস্থ'], ['fi', 'ইতালিয়ান লেখার সাইজ'], ['fb', 'অর্থের সাইজ'], ['fp', 'উচ্চারণের সাইজ']].map(function (x) {
+        var r = wcRange(x[0]);
+        return '<label style="display:block;margin-top:10px">' + x[1] + ' (পিক্সেল, ' + r[1] + '–' + r[2] + ')<input type="number" inputmode="numeric" min="' + r[1] + '" max="' + r[2] + '" value="' + wcPx(x[0]) + '" onchange="dsWordPx(\'' + x[0] + '\',this.value)"></label>';
+      }).join('');
+      return sw + sz + '<div class="tg"><span>অর্থ লুকানো থাকবে<small style="display:block;color:var(--mut)">ট্যাপ করলে অর্থ দেখাবে</small></span>'
         + chip(h, h ? 'চালু' : 'বন্ধ', 'dsOptSet(\'word\',\'hide\',' + (!h) + ')') + '</div>';
     }
     if (id === 'cta') return '<p class="hint">এই লেখাটি কার্ডের ওপরের ছোট শিরোনাম হবে। খালি রাখলে অবস্থা অনুযায়ী নিজে বদলাবে।</p>';
@@ -14984,6 +15255,14 @@ window.rxGoal = function (n) {
     var o = c().opt;
     o[id] = o[id] || { };
     o[id][k] = v;
+    sv();
+    redraw();
+  };
+  window.dsWordPx = function (k, v) {
+    var o = c().opt, r = wcRange(k), n = parseInt(v, 10);
+    o.word = o.word || { };
+    if (n >= 0) o.word[k] = Math.max(r[1], Math.min(r[2], n));
+    else delete o.word[k];
     sv();
     redraw();
   };
@@ -16120,7 +16399,7 @@ window.rxGoal = function (n) {
 (function () {
   (function () {
     var s = document.createElement('style');
-    s.textContent = '.xw-g{display:grid;gap:2px;margin:14px auto;max-width:100%}.xw-c{position:relative;aspect-ratio:1}.xw-c input{width:100%;height:100%;padding:0;margin:0;min-height:0;text-align:center;font-size:1rem;font-weight:800;text-transform:uppercase;border-radius:6px}.xw-c input.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.xw-c input.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}.xw-c small{position:absolute;left:2px;top:0;font-size:.55rem;color:var(--mut);pointer-events:none;z-index:1}.xw-cl{font-size:.88rem;padding:5px 0}.bm-b{font-size:4rem;text-align:center;line-height:1}.bm-b.hot{animation:bmh .25s infinite}@keyframes bmh{50%{transform:rotate(8deg) scale(1.1)}}.bs-hp{height:14px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}.bs-hp i{display:block;height:100%;background:linear-gradient(90deg,var(--bad),#f59e0b);transition:width .3s}.ch-h{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}.ch-h span{padding:6px 11px;border-radius:99px;background:var(--okbg);color:var(--ok);font-weight:700;font-size:.9rem}.ch-h span.cp{background:var(--line);color:var(--ink)}.ch-l{font-size:3rem;font-weight:900;text-align:center;color:var(--acc);text-transform:uppercase}';
+    s.textContent = '.xw-g{display:grid;gap:2px;margin:14px auto;max-width:100%}.xw-c{position:relative;aspect-ratio:1}.xw-c input{width:100%;height:100%;padding:0;margin:0;min-height:0;text-align:center;font-size:1rem;font-weight:800;text-transform:uppercase;border-radius:6px}.xw-c input.ok{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.xw-c input.bad{background:var(--badbg);border-color:var(--bad);color:var(--bad)}.xw-c small{position:absolute;left:2px;top:0;font-size:.55rem;color:var(--mut);pointer-events:none;z-index:1}.xw-cl{font-size:.88rem;padding:5px 0}.bm-b{font-size:4rem;text-align:center;line-height:1}.bm-b.hot{animation:bmh .25s infinite}@keyframes bmh{50%{transform:rotate(10deg) scale(1.1)}}.bs-hp{height:14px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0}.bs-hp i{display:block;height:100%;background:linear-gradient(90deg,var(--bad),#f59e0b);transition:width .3s}.ch-h{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}.ch-h span{padding:6px 11px;border-radius:99px;background:var(--okbg);color:var(--ok);font-weight:700;font-size:.9rem}.ch-h span.cp{background:var(--line);color:var(--ink)}.ch-l{font-size:3rem;font-weight:900;text-align:center;color:var(--acc);text-transform:uppercase}';
     document.head.appendChild(s);
   })();
   function cs() {
