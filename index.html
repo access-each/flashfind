@@ -34,6 +34,8 @@
    Spaced repetition / theme / CSV .... module 05
    Dashboard sections ................. modules 03, 14, 16
    Persistence ........................ module 00 (AppStore) + sv()/load() in 02
+   Deck-only download / import ........ module 34 (data-module="deck-backup")
+   Reload screen colour ............... "Splash colours" script below #ffSplash
    Languages (add/rename/switch) ...... FFL registry (packs) + module 21 (settings card)
    DATA ISOLATION: Italian uses the original keys; English uses 'itquiz_en_*'.
    To add a language: add a pack in FFL.packs and an option in FFL.order.
@@ -70,6 +72,9 @@
    31  v48: long-press reorder (home action buttons, journey page sections)
    32  v52: accessibility (roles, labels, keyboard, reduced motion)
    33  v53: flashcard answer section (2x2 tools grid, single swipe hint, coloured rate buttons, arrow keys)
+   34  Deck-only download and import (placed after module 21)
+   Also present: 25 XP decay, 26 reward centre, 27 sidebar profile & XP cards.
+   Numbers are labels only (24 is used twice); file order decides execution.
 
  v52 CHANGES (core, defined in the first <script> of <head>)
    · ffLog(e, where)   every former empty catch now logs here; last 60 errors in window.__ffErrors
@@ -3101,6 +3106,11 @@
       font-weight: 700;
     }
 
+    .qa-tabs { display: flex; gap: 8px; margin: 0 0 4px; }
+    .qa-tab { flex: 1; min-height: 40px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+    .qa-tab.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+    .quick-add-card-box [hidden] { display: none !important; }
+    .quick-add-card-box textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; font-size: 16px; }
     .quick-add-target {
       padding: 9px 12px;
       margin: 0 0 8px;
@@ -7533,6 +7543,11 @@
     #app .deck-card-list .card-action-menu { top: 40px !important; }
     #app .deck-card-list .level-picker-menu { top: 40px !important; }
     #app .deck-card-list .study-card-answer { margin: 8px 0 2px 50px !important; padding: 11px 14px !important; border-top: 0 !important; border-radius: 12px !important; background: color-mix(in srgb, var(--acc) 7%, var(--card)) !important; border-left: 3px solid var(--lvc) !important; font-size: var(--study-card-back-font-size, 15px) !important; line-height: 1.55 !important; }
+    #app .deck-card-list .study-card.imp { position: relative; }
+    #app .deck-card-list .study-card.imp::after { content: '⭐'; position: absolute; top: -7px; left: -3px; font-size: 13px; pointer-events: none; }
+    #app .deck-card-list .study-expand { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+    #app .deck-card-list .study-pron { margin: 0 0 4px !important; font-size: calc(var(--study-card-back-font-size, 15px) * .92) !important; font-weight: 600 !important; color: var(--acc) !important; letter-spacing: .2px; }
+    #app .deck-card-list .study-pron.none { color: var(--mut) !important; font-weight: 400 !important; opacity: .7; }
     #app .deck-card-list .study-note { margin-top: 6px !important; font-size: calc(var(--study-card-back-font-size, 15px) * .86) !important; opacity: .75 !important; }
     #app .card-pagination { display: flex !important; align-items: center !important; justify-content: center !important; gap: 10px !important; margin: 4px 0 12px !important; font-size: .9rem !important; font-weight: 700 !important; color: var(--mut) !important; }
     #app .card-pagination .page-arrow { width: 40px !important; height: 40px !important; min-width: 40px !important; border-radius: 12px !important; }
@@ -7656,7 +7671,7 @@
 <style id="ffSplashCss">
 #ffSplash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;
   padding:env(safe-area-inset-top,0px) 24px env(safe-area-inset-bottom,0px);overflow:hidden;color:#fff;
-  background:radial-gradient(120% 70% at 50% 0%,#12a676 0%,rgba(18,166,118,0) 60%),linear-gradient(165deg,#087f5b 0%,#065f46 55%,#064e3b 100%);
+  background:radial-gradient(120% 70% at 50% 0%,var(--sp-hi,#12a676) 0%,transparent 60%),linear-gradient(165deg,var(--sp-1,#087f5b) 0%,var(--sp-2,#065f46) 55%,var(--sp-3,#064e3b) 100%);
   opacity:1;transition:opacity .45s ease,transform .45s ease,visibility 0s linear .45s}
 #ffSplash.ff-out{opacity:0;transform:scale(1.04);visibility:hidden;pointer-events:none}
 #ffSplash .sp-orb{position:absolute;border-radius:50%;background:rgba(255,255,255,.07);animation:spFloat 7s ease-in-out infinite}
@@ -7666,13 +7681,13 @@
 @keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
 #ffSplash .sp-stack{position:relative;width:132px;height:168px;perspective:900px}
 #ffSplash .sp-card{position:absolute;inset:0;border-radius:24px;background:#fff;box-shadow:0 18px 40px rgba(0,0,0,.28)}
-#ffSplash .sp-card.back1{transform:translate(-14px,10px) rotate(-9deg);background:#d1fae5;opacity:.85}
-#ffSplash .sp-card.back2{transform:translate(14px,6px) rotate(8deg);background:#a7f3d0;opacity:.9}
+#ffSplash .sp-card.back1{transform:translate(-14px,10px) rotate(-9deg);background:var(--sp-c1,#d1fae5);opacity:.85}
+#ffSplash .sp-card.back2{transform:translate(14px,6px) rotate(8deg);background:var(--sp-c2,#a7f3d0);opacity:.9}
 #ffSplash .sp-flip{position:absolute;inset:0;transform-style:preserve-3d;animation:spFlip 2.4s cubic-bezier(.6,.05,.25,1) infinite}
 #ffSplash .sp-face{position:absolute;inset:0;border-radius:24px;background:#fff;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 18px 40px rgba(0,0,0,.28)}
-#ffSplash .sp-face.f{font-size:64px;color:#087f5b;letter-spacing:-2px}
-#ffSplash .sp-face.b{transform:rotateY(180deg);font-size:72px;color:#fff;background:linear-gradient(145deg,#34d399,#059669)}
+#ffSplash .sp-face.f{font-size:64px;color:var(--sp-1,#087f5b);letter-spacing:-2px}
+#ffSplash .sp-face.b{transform:rotateY(180deg);font-size:72px;color:#fff;background:linear-gradient(145deg,var(--sp-f1,#34d399),var(--sp-f2,#059669))}
 @keyframes spFlip{0%,18%{transform:rotateY(0)}48%,68%{transform:rotateY(180deg)}98%,100%{transform:rotateY(360deg)}}
 #ffSplash .sp-name{font-size:30px;font-weight:900;letter-spacing:.3px;text-shadow:0 2px 12px rgba(0,0,0,.2);animation:spRise .7s .1s both ease-out}
 #ffSplash .sp-name span{opacity:.82;font-weight:700}
@@ -7690,11 +7705,45 @@
   <div class="sp-bar"><i></i></div>
 </div>
 <script>
+/* Splash colours follow the saved theme and accent. Cached in localStorage because app data loads later. */
+(function () {
+  function key() { return 'ffSplashLook'; } /* FFL is not defined yet at first paint */
+  function mix(hex, to, p) {
+    return '#' + [1, 3, 5].map(function (i) {
+      var v = parseInt(hex.slice(i, i + 2), 16);
+      return ('0' + Math.round(v + (to - v) * p).toString(16)).slice(-2);
+    }).join('');
+  }
+  function paint(look) {
+    var el = document.getElementById('ffSplash'), c = look && look.c;
+    if (look && (look.t === 'dark' || look.t === 'light')) document.documentElement.setAttribute('data-theme', look.t);
+    if (!el || !/^#[0-9a-f]{6}$/i.test(c || '')) return;
+    var dark = look.t === 'dark' || (look.t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme:dark)').matches);
+    var v = {
+      hi: mix(c, dark ? 0 : 255, dark ? .3 : .16), 1: mix(c, 0, dark ? .55 : 0), 2: mix(c, 0, dark ? .7 : .22),
+      3: mix(c, 0, dark ? .82 : .4), c1: mix(c, 255, .82), c2: mix(c, 255, .65), f1: mix(c, 255, .28), f2: mix(c, 0, .1)
+    };
+    Object.keys(v).forEach(function (k) { el.style.setProperty('--sp-' + k, v[k]); });
+    var m = document.querySelector('meta[name=theme-color]');
+    if (m) m.setAttribute('content', v[1]);
+  }
+  window.ffSaveLook = function () {
+    try {
+      if (!window.__ffRew || !D || !D.settings) return;
+      var r = window.__ffRew.filter(function (x) { return x.id === D.settings.accent && x.t === 'accent'; })[0];
+      localStorage.setItem(key(), JSON.stringify({ c: r ? r.c : '#087f5b', t: D.settings.theme || '' }));
+    } catch (e) { }
+  };
+  try { paint(JSON.parse(localStorage.getItem(key()))); } catch (e) { }
+})();
+</script>
+<script>
 /* Splash helper: shown at first paint, hidden by the bootstrap (module 22) after a short minimum time. */
 (function () {
   var t0 = Date.now(), done = false;
   window.ffHideSplash = function () {
     if (done) return; done = true;
+    window.ffSaveLook();
     var wait = Math.max(0, 1100 - (Date.now() - t0));
     setTimeout(function () {
       var s = document.getElementById('ffSplash'); if (!s) return;
@@ -8122,6 +8171,79 @@ function shuf(a) {
     a[j] = t;
   }
   return a;
+}
+/* ---- অগ্রাধিকার: নতুন/কম লেভেল (০–৪), বারবার ভুল ও ⭐ গুরুত্বপূর্ণ শব্দ আগে ---- */
+function ffPrioCfg() {
+  D.settings = D.settings || { };
+  var p = D.settings.prio;
+  if (!p || typeof p !== 'object' || Array.isArray(p)) p = D.settings.prio = { };
+  if (!p.on || typeof p.on !== 'object') p.on = { };
+  ['practice', 'deck', 'learn', 'games'].forEach(function (k) { if (typeof p.on[k] !== 'boolean') p.on[k] = true; });
+  if (typeof p.all !== 'boolean') p.all = false;
+  return p;
+}
+function ffPrioOn(scope) {
+  try { var p = ffPrioCfg(); return !!(p.all || (scope && p.on[scope])); } catch (e) { ffLog(e); return false; }
+}
+function ffPrioScore(c) {
+  if (!c) return 0;
+  var s = 0, m = (D.stats && D.stats.miss && D.stats.miss[c.id]) || null, lv = parseInt(c.lv, 10) || 0;
+  if (c.imp) s += 3;
+  if (m) s += (m.n >= 2) ? 3 + Math.min(3, m.n - 2) : 1.5;
+  if (lv <= 4) s += (5 - lv) * 0.5;
+  return s;
+}
+function ffPrioScope() {
+  if (PG === 'games') return 'games';
+  if (PG === 'learn') return 'learn';
+  if (PG === 'fc') return PRACTICE_DECK_SCOPE ? 'deck' : 'practice';
+  return '';
+}
+/* কঠোর ক্রম: অগ্রাধিকারের শব্দ সবার আগে; এমন শব্দ না থাকলে আগের মতো এলোমেলো */
+function ffPrioOrder(arr, scope, key) {
+  var a = arr.slice(), k = key || function (x) { return x; };
+  if (!ffPrioOn(scope)) return shuf(a);
+  var any = false;
+  var r = a.map(function (x) { var s = ffPrioScore(k(x)); if (s > 0) any = true; return { x: x, s: s + Math.random() * 0.45 }; });
+  if (!any) return shuf(a);
+  r.sort(function (u, v) { return v.s - u.s; });
+  return r.map(function (o) { return o.x; });
+}
+/* নরম ক্রম (গেম/সবখানে): ভারী ওজনের এলোমেলো — অপশন/ডিস্ট্র্যাক্টরে একঘেয়েমি আসে না */
+function ffPrioWeighted(a) {
+  try {
+    if (!a || a.length < 8) return a;
+    var p = ffPrioCfg();
+    var deckList = PG === 'fc' && FT === 'd';
+    if (!((p.all && !deckList) || (PG === 'games' && p.on.games))) return a;
+    var any = false, i, keyed = [];
+    for (i = 0; i < a.length; i++) {
+      var c = a[i];
+      if (!c || typeof c !== 'object' || typeof c.it !== 'string' || typeof c.bn !== 'string' || typeof c.id !== 'string') return a;
+      var w = 1 + ffPrioScore(c) * 1.5;
+      if (w > 1) any = true;
+      keyed.push({ c: c, k: Math.pow(Math.random(), 1 / w) });
+    }
+    if (!any) return a;
+    keyed.sort(function (u, v) { return v.k - u.k; });
+    for (i = 0; i < a.length; i++) a[i] = keyed[i].c;
+    return a;
+  } catch (e) { ffLog(e); return a; }
+}
+var _shufPlain = shuf;
+shuf = function (a) { return ffPrioWeighted(_shufPlain(a)); };
+function ffPrioFlip(k) {
+  var p = ffPrioCfg();
+  if (k === 'all') p.all = !p.all; else p.on[k] = !p.on[k];
+  sv();
+  if (PG === 'settings') mainSettings();
+}
+function toggleImp(did, cid) {
+  var d = deckOf(did), c = d && d.cards.filter(function (x) { return x.id === cid; })[0];
+  if (!c) return;
+  c.imp = c.imp ? 0 : 1;
+  sv();
+  fcCards(did);
 }
 var warned = false;
 var V = { voiceURI: '', rate: .85, pitch: 1, volume: 1 };
@@ -8961,7 +9083,7 @@ function load() {
         id: cid,
         it: c.it.trim(),
         bn: c.bn.trim(),
-        note: typeof c.note === 'string' ? c.note : '',
+        note: typeof c.note === 'string' ? c.note : '', imp: c.imp ? 1 : 0,
         lv: lv >= 0 && lv <= 6 ? lv : 0,
         due: Number(c.due) > 0 ? Number(c.due) : 0,
         rp: Math.max(0, parseInt(c.rp, 10) || 0),
@@ -9688,7 +9810,7 @@ function fStart() {
   flashInputValue = '';
   flashLastAnswer = false;
   flashProgressHeat = 0;
-  var queue = shuf(pool().slice());
+  var queue = ffPrioOrder(pool(), PRACTICE_DECK_SCOPE ? 'deck' : 'practice');
   if (FS.count > 0) queue = queue.slice(0, FS.count);
   window._revisionCards = queue;
   fTOT = queue.length;
@@ -9947,9 +10069,9 @@ function fcAdd() {
     }).join('') + '</select></label>'
     + '<label style="display:block;margin-top:10px">ইটালিয়ান শব্দ<input id="aIt" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"></label>'
     + '<label style="display:block;margin-top:10px">বাংলা অর্থ<input id="aBn" type="text" autocomplete="off"></label>'
-    + '<label style="display:block;margin-top:10px">নোট / উদাহরণ (ঐচ্ছিক)<input id="aNt" type="text" autocomplete="off"></label>'
+    + '<label style="display:block;margin-top:10px">উচ্চারণ (ঐচ্ছিক)<input id="aNt" type="text" autocomplete="off" placeholder="যেমন: চাও"></label>'
     + '<button class="btn" style="margin-top:12px" onclick="fAddOne()">যোগ করো</button><p class="err" id="am"></p></div>'
-    + '<div class="card"><h2>একসাথে অনেক কার্ড</h2><div class="hint" style="margin:0 0 8px">প্রতি লাইনে একটি: <b>ciao = হ্যালো</b></div><textarea id="aBulk" rows="6" placeholder="ciao = হ্যালো&#10;grazie = ধন্যবাদ"></textarea><button class="btn" style="margin-top:12px" onclick="fAddBulk()">সব যোগ করো</button><p class="err" id="bm"></p></div>';
+    + '<div class="card"><h2>একসাথে অনেক কার্ড</h2><div class="hint" style="margin:0 0 8px">প্রতি লাইনে একটি: <b>ciao = হ্যালো = চাও</b> (উচ্চারণ ঐচ্ছিক)</div><textarea id="aBulk" rows="6" placeholder="ciao = হ্যালো = চাও&#10;grazie = ধন্যবাদ = গ্রাৎসিয়ে"></textarea><button class="btn" style="margin-top:12px" onclick="fAddBulk()">সব যোগ করো</button><p class="err" id="bm"></p></div>';
 }
 function dupe(d, it) {
   var key = dkey(it);
@@ -10004,7 +10126,8 @@ function fAddBulk() {
       dupes = dupes.concat(matches);
       return;
     }
-    d.cards.push(mk(word, m[2].trim()));
+    var rest = m[2].split(/\s*(?:=|\||\t)\s*/);
+    d.cards.push(mk(word, rest[0].trim(), rest.slice(1).join(' = ').trim()));
     seen.add(key);
     add++;
   });
@@ -10111,6 +10234,8 @@ function setCardPage(page) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 var expandedCardIds = { };
+var expandedPron = { };
+var _lastCardTap = { id: '', t: 0 };
 function searchFold(v) {
   return String(v || '').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
@@ -10269,6 +10394,7 @@ function confirmCardTransfer(fromId, cardId, mode) {
     it: c.it,
     bn: c.bn,
     note: c.note || '',
+    imp: c.imp ? 1 : 0,
     lv: mode === 'copy' ? 0 : c.lv,
     due: mode === 'copy' ? 0 : (c.due || 0)
   };
@@ -10358,6 +10484,19 @@ function mainSettings(msg) {
     + '<div class="card"><h2>🔢 নাম্বার কুইজ রিভিশন</h2><div class="tg"><span>ভুল হওয়া প্রশ্ন আবার অনুশীলন</span>'
     + chip(S.revision !== false, S.revision !== false ? 'চালু' : 'বন্ধ', 'settingsFlipNumber(\'revision\')')
     + '</div><p class="hint">চালু থাকলে কুইজের ফলাফলে ভুল প্রশ্নগুলো আবার করার বাটন দেখাবে।</p></div>'
+    + (function () {
+      var p = ffPrioCfg();
+      function row(lbl, k) {
+        var on = k === 'all' ? p.all : p.on[k];
+        return '<div class="tg"><span>' + lbl + '</span>' + chip(on, on ? 'চালু' : 'বন্ধ', 'ffPrioFlip(\'' + k + '\')') + '</div>';
+      }
+      return '<div class="card"><h2>🎯 কঠিন শব্দ আগে (অগ্রাধিকার)</h2>'
+        + '<p class="hint" style="margin-top:0">নতুন/কম লেভেলের (০–৪), বারবার ভুল হওয়া আর ⭐ গুরুত্বপূর্ণ শব্দ আগে আসবে। এমন শব্দ না থাকলে আগের মতোই চলবে।</p>'
+        + row('🃏 প্র্যাকটিস', 'practice') + row('📚 ডেকের ভেতরের প্র্যাকটিস', 'deck') + row('🧠 স্মার্ট শেখা', 'learn') + row('🎮 গেমস', 'games')
+        + '<div style="border-top:1px solid var(--line);margin:10px 0 2px"></div>'
+        + row('🌐 পুরো অ্যাপে সবখানে', 'all')
+        + '<p class="hint">সবখানে চালু থাকলে ওপরের আলাদা সুইচ নির্বিশেষে প্রতিটি প্র্যাকটিস, গেম ও কুইজে এই অগ্রাধিকার কাজ করবে। কার্ডের ⋮ মেনু থেকে শব্দকে ⭐ গুরুত্বপূর্ণ করা যায়।</p></div>';
+    })()
     + '<div class="card"><h2>🔊 ফ্ল্যাশ কার্ডের ভয়েস</h2><div class="tg"><span>উত্তর দেখালে / সঠিক হলে অটো ভয়েস</span>'
     + chip(FS.auto, FS.auto ? 'চালু' : 'বন্ধ', 'fFlip(\'auto\')')
     + '</div><div class="tg"><span>ভুল হলেও সঠিক উত্তর বলো</span>'
@@ -10390,7 +10529,7 @@ function mainSettings(msg) {
       }).join('') + '<div>সব ভাষা মিলিয়ে মোট: <b>' + ffBytesText(u.total) + '</b> (IndexedDB)</div>';
     })()
     + '<div style="margin-top:6px">' + (D.bk ? 'শেষ ব্যাকআপ: ' + new Date(D.bk).toLocaleString('bn-BD-u-nu-latn') : 'এখনো ব্যাকআপ নেওয়া হয়নি।') + '</div>'
-    + '</div><p class="hint">ফ্ল্যাশ কার্ড, নাম্বার কুইজ, ভয়েস, সাজানোর পছন্দ এবং দৈনিক শেখার হিসাব JSON ফাইলে থাকবে। ব্যাকআপে সব ভাষার ডেটা একসাথে একটি ফাইলে যায়। ব্রাউজারেও স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে।</p><button class="btn" onclick="fExport()">⬇️ JSON ফাইল ডাউনলোড</button><div class="hint" style="margin:12px 0 8px"><b>মার্জ</b>: আগের ডেটার সঙ্গে নতুন ডেটা যোগ হবে। <b>রিপ্লেস</b>: ফাইলের ডেটা ও সেটিংস বর্তমান ডেটার বদলে বসবে।</div><button class="btn" onclick="fImp(&quot;merge&quot;)">⬆️ ইমপোর্ট (মার্জ)</button><button class="btn alt" onclick="fImp(&quot;replace&quot;)">⬆️ ইমপোর্ট (রিপ্লেস)</button><input type="file" id="fimp" accept=".json,application/json" style="display:none" onchange="fFile(this)"><div class="danger-note"><b>সতর্কতা:</b> লোকাল ডাটা ডিলিট করার আগে “JSON ফাইল ডাউনলোড” বাটনে চাপ দিয়ে ব্যাকআপ নাও। ডাউনলোড শুরু হওয়ার পর 30 সেকেন্ডের মধ্যে ডিলিট করতে হবে। ব্রাউজার ডাউনলোড সম্পূর্ণ হয়েছে কি না অ্যাপ নিশ্চিত করতে পারে না—ফাইলটি সত্যিই সংরক্ষিত হয়েছে কি না দেখে নাও। ডিলিট শুধু বর্তমান ভাষার ডেটা মুছবে, অন্য ভাষার ডেটা অক্ষত থাকবে।</div><div id="wipeBackupTimer" aria-live="polite" style="min-height:0;margin-top:8px"></div><button id="wipeDeleteBtn" class="btn danger-btn" style="margin-top:10px" disabled onclick="deleteAppBrowserData()">🗑️ এই ভাষার ডাটা ডিলিট</button></div><p class="err" id="bkm">'
+    + '</div><p class="hint">ফ্ল্যাশ কার্ড, নাম্বার কুইজ, ভয়েস, সাজানোর পছন্দ এবং দৈনিক শেখার হিসাব JSON ফাইলে থাকবে। ব্যাকআপে সব ভাষার ডেটা একসাথে একটি ফাইলে যায়। ব্রাউজারেও স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে।</p><button class="btn" onclick="fExport()">⬇️ JSON ফাইল ডাউনলোড</button><button class="btn alt" onclick="fExportDecks()">📚 শুধু ডেক ডাউনলোড</button><p class="hint">শুধু ডেকের ইতালিয়ান শব্দ, উচ্চারণ, অর্থ ও কার্ডের লেভেল (এই ভাষার)। নিচের ইমপোর্ট বাটন দিয়েই ফেরত আনা যাবে।</p><div class="hint" style="margin:12px 0 8px"><b>মার্জ</b>: আগের ডেটার সঙ্গে নতুন ডেটা যোগ হবে। <b>রিপ্লেস</b>: ফাইলের ডেটা ও সেটিংস বর্তমান ডেটার বদলে বসবে।</div><button class="btn" onclick="fImp(&quot;merge&quot;)">⬆️ ইমপোর্ট (মার্জ)</button><button class="btn alt" onclick="fImp(&quot;replace&quot;)">⬆️ ইমপোর্ট (রিপ্লেস)</button><input type="file" id="fimp" accept=".json,application/json" style="display:none" onchange="fFile(this)"><div class="danger-note"><b>সতর্কতা:</b> লোকাল ডাটা ডিলিট করার আগে “JSON ফাইল ডাউনলোড” বাটনে চাপ দিয়ে ব্যাকআপ নাও। ডাউনলোড শুরু হওয়ার পর 30 সেকেন্ডের মধ্যে ডিলিট করতে হবে। ব্রাউজার ডাউনলোড সম্পূর্ণ হয়েছে কি না অ্যাপ নিশ্চিত করতে পারে না—ফাইলটি সত্যিই সংরক্ষিত হয়েছে কি না দেখে নাও। ডিলিট শুধু বর্তমান ভাষার ডেটা মুছবে, অন্য ভাষার ডেটা অক্ষত থাকবে।</div><div id="wipeBackupTimer" aria-live="polite" style="min-height:0;margin-top:8px"></div><button id="wipeDeleteBtn" class="btn danger-btn" style="margin-top:10px" disabled onclick="deleteAppBrowserData()">🗑️ এই ভাষার ডাটা ডিলিট</button></div><p class="err" id="bkm">'
     + (msg ? msg.t : '') + '</p>';
   renderWipeBackupTimer();
 }
@@ -10737,7 +10876,7 @@ function openCurrentDeckAddCard() {
     'beforeend',
     '<div class="deck-modal quick-add-card-modal" id="quickAddCardModal" role="presentation" onclick="if(event.target===this){event.stopPropagation();closeQuickAddCard()}"><form class="deck-modal-box quick-add-card-box" role="dialog" aria-modal="true" aria-label="কার্ড যোগ" onsubmit="saveQuickDeckCard();return false" onclick="event.stopPropagation()"><div class="deck-modal-head"><h2 style="margin:0">＋ অ্যাড কার্ড</h2><button class="edit-card-close" type="button" onclick="closeQuickAddCard()" aria-label="বন্ধ" title="বন্ধ">×</button></div><div class="quick-add-target">ডেক: <strong>'
       + esc(d.name)
-      + '</strong></div><label>ইটালিয়ান শব্দ<input id="quickCardIt" type="text" autocomplete="off" autocapitalize="none" required></label><label>বাংলা অর্থ<input id="quickCardBn" type="text" autocomplete="off" required></label><label>নোট / উদাহরণ (ঐচ্ছিক)<input id="quickCardNote" type="text" autocomplete="off"></label><p class="err" id="quickCardError"></p><button class="btn" type="submit">কার্ড যোগ করো</button></form></div>'
+      + '</strong></div><div class="qa-tabs"><button type="button" class="qa-tab on" id="qaTabOne" onclick="qaMode(\'one\')">একটি কার্ড</button><button type="button" class="qa-tab" id="qaTabMany" onclick="qaMode(\'many\')">অনেক কার্ড</button></div><div id="qaOne"><label>ইটালিয়ান শব্দ<input id="quickCardIt" type="text" autocomplete="off" autocapitalize="none" required></label><label>বাংলা অর্থ<input id="quickCardBn" type="text" autocomplete="off" required></label><label>উচ্চারণ (ঐচ্ছিক)<input id="quickCardNote" type="text" autocomplete="off" placeholder="যেমন: চাও"></label></div><div id="qaMany" hidden><label>প্রতি লাইনে একটি কার্ড<textarea id="quickCardBulk" rows="7" lang="it" autocapitalize="none" spellcheck="false" placeholder="ciao = হ্যালো = চাও&#10;grazie = ধন্যবাদ = গ্রাৎসিয়ে"></textarea></label><div class="hint" style="margin:6px 0 0">ফরম্যাট: <b>ইটালিয়ান = বাংলা অর্থ = উচ্চারণ</b> (উচ্চারণ ঐচ্ছিক)</div></div><p class="err" id="quickCardError"></p><button class="btn" id="qaSubmit" type="submit">কার্ড যোগ করো</button></form></div>'
   );
   document.body.style.overflow = 'hidden';
   setTimeout(function () {
@@ -10748,12 +10887,76 @@ function openCurrentDeckAddCard() {
     }
   }, 100);
 }
+function qaMode(m) {
+  var one = document.getElementById('qaOne'), many = document.getElementById('qaMany');
+  if (!one || !many) return;
+  var isMany = m === 'many';
+  one.hidden = isMany;
+  many.hidden = !isMany;
+  var a = document.getElementById('quickCardIt'), b = document.getElementById('quickCardBn');
+  if (a) a.required = !isMany;
+  if (b) b.required = !isMany;
+  var t1 = document.getElementById('qaTabOne'), t2 = document.getElementById('qaTabMany');
+  if (t1) t1.classList.toggle('on', !isMany);
+  if (t2) t2.classList.toggle('on', isMany);
+  var sb = document.getElementById('qaSubmit');
+  if (sb) sb.textContent = isMany ? 'সব কার্ড যোগ করো' : 'কার্ড যোগ করো';
+  var e = document.getElementById('quickCardError');
+  if (e) e.textContent = '';
+  var f = document.getElementById(isMany ? 'quickCardBulk' : 'quickCardIt');
+  if (f) f.focus({ preventScroll: true });
+}
+function saveQuickDeckBulk() {
+  var d = deckOf(CURRENT_DECK), t = document.getElementById('quickCardBulk'), e = document.getElementById('quickCardError');
+  if (!d || !t) return;
+  var seen = { }, add = 0, skip = 0, dupes = [];
+  t.value.split('\n').forEach(function (l) {
+    l = l.trim();
+    if (!l) return;
+    var p = l.split(/\s*(?:=|\||\t)\s*/);
+    var w = (p[0] || '').trim(), mean = (p[1] || '').trim(), pr = p.slice(2).join(' = ').trim();
+    if (!w || !mean) { skip++; return; }
+    var k = dkey(w);
+    if (seen[k]) { skip++; return; }
+    var dup = findDuplicateCards(w);
+    if (dup.length) { dupes = dupes.concat(dup); skip++; return; }
+    d.cards.push(mk(w, mean, pr));
+    seen[k] = 1;
+    add++;
+  });
+  if (!add) {
+    if (e) {
+      e.style.color = 'var(--bad)';
+      e.textContent = skip ? 'কোনো কার্ড যোগ হয়নি (ভুল ফরম্যাট বা ডুপ্লিকেট)।' : 'কমপক্ষে একটি লাইন লেখো।';
+    }
+    return;
+  }
+  recordAdded(add);
+  sv();
+  closeQuickAddCard();
+  var msg = '✓ ' + bn(add) + 'টি কার্ড যোগ হয়েছে' + (skip ? ', ' + bn(skip) + 'টি বাদ' : '');
+  if (PG === 'fc') {
+    CARD_PAGE = Math.max(0, Math.ceil(d.cards.length / CARD_PAGE_SIZE) - 1);
+    fcCards(d.id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    try {
+      if (PG === 'home' && window.homePage) homePage();
+      else if (PG === 'settings' && window.mainSettings) mainSettings();
+      else if (PG === 'learn' && window.lnHome) lnHome();
+    } catch (x) { ffLog(x); }
+  }
+  if (window.ffToast) ffToast(msg);
+  if (dupes.length) showDuplicateCards(dupes, 'একাধিক কার্ড');
+}
 function closeQuickAddCard() {
   var m = document.getElementById('quickAddCardModal');
   if (m) m.remove();
   document.body.style.overflow = '';
 }
 function saveQuickDeckCard() {
+  var qm = document.getElementById('qaMany');
+  if (qm && !qm.hidden) return saveQuickDeckBulk();
   var d = deckOf(CURRENT_DECK),
     a = document.getElementById('quickCardIt'),
     b = document.getElementById('quickCardBn'),
@@ -10935,9 +11138,35 @@ function playDeckCard(cid) {
   }
   speak(c.it, cid);
 }
+var _cardTapTimer = null;
 function toggleCardExpand(cid) {
-  expandedCardIds[cid] = !expandedCardIds[cid];
-  fcCards(CURRENT_DECK);
+  var now = Date.now();
+  if (_lastCardTap.id === cid && now - _lastCardTap.t < 320) {
+    /* ডাবল ক্লিক: অপেক্ষমাণ "বন্ধ" বাতিল করে অর্থের উপরে উচ্চারণসহ খোলো */
+    clearTimeout(_cardTapTimer);
+    _cardTapTimer = null;
+    _lastCardTap = { id: '', t: 0 };
+    expandedCardIds[cid] = true;
+    expandedPron[cid] = true;
+    fcCards(CURRENT_DECK);
+    return;
+  }
+  _lastCardTap = { id: cid, t: now };
+  clearTimeout(_cardTapTimer);
+  if (expandedCardIds[cid]) {
+    /* খোলা কার্ডে সিঙ্গেল ক্লিক: ডাবল ক্লিক কি না বোঝার জন্য বন্ধ করা একটু পরে হয় */
+    _cardTapTimer = setTimeout(function () {
+      _cardTapTimer = null;
+      if (!document.querySelector('.deck-card-list')) return;
+      expandedCardIds[cid] = false;
+      expandedPron[cid] = false;
+      fcCards(CURRENT_DECK);
+    }, 320);
+  } else {
+    expandedCardIds[cid] = true;
+    expandedPron[cid] = false;
+    fcCards(CURRENT_DECK);
+  }
 }
 function fcCards(id) {
   closeDeckPopup();
@@ -10985,10 +11214,10 @@ function fcCards(id) {
           lv = Math.max(0, Math.min(6, parseInt(c.lv, 10) || 0)),
           panel = 'answer-' + c.id,
           colors = ['#d6d6d6', '#e57373', '#ffb74d', '#fdd835', '#81c784', '#4dd0e1', '#5c6fd6'];
-        return '<div class="study-card' + (open ? ' expanded' : '') + '" data-lv="' + lv + '" id="card-' + c.id
+        return '<div class="study-card' + (open ? ' expanded' : '') + (c.imp ? ' imp' : '') + '" data-lv="' + lv + '" id="card-' + c.id
           + '"><div class="study-card-head"><button class="study-play" type="button" aria-label="ইতালিয়ান শব্দ বা বাক্য শোনো" title="শোনো" data-card-play="'
           + c.id + '" onclick="playDeckCard(\'' + c.id
-          + '\')">🔊</button><button class="study-expand" type="button" aria-expanded="'
+          + '\')">🔊</button><button class="study-expand" type="button" lang="it" aria-expanded="'
           + (open ? 'true' : 'false') + '" aria-controls="' + panel
           + '" onclick="toggleCardExpand(\'' + c.id + '\')">' + esc(c.it)
           + '</button><div class="study-card-tools"><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><details class="level-picker"><summary class="level-color-trigger" onclick="toggleCardPopup(this)" aria-label="কালার লেভেল পরিবর্তন" title="কালার / লেভেল"><span class="level-color-dot" title="বর্তমান লেভেল" style="width:17px;height:17px;background:'
@@ -11003,15 +11232,15 @@ function fcCards(id) {
           }).join('')
           + '</div></details><details class="card-more-actions"><summary onclick="toggleCardPopup(this)" aria-label="আরও অপশন" title="আরও অপশন">⋮</summary><div class="card-action-menu"><button class="card-edit-trigger" onclick="fEditC(\''
           + id + '\',\'' + c.id
-          + '\');this.closest(\'details\').open=false">✎ এডিট</button><button onclick="moveCopyCard(\''
+          + '\');this.closest(\'details\').open=false">✎ এডিট</button><button onclick="toggleImp(\'' + id + '\',\'' + c.id + '\');this.closest(\'details\').open=false">' + (c.imp ? '☆ গুরুত্বপূর্ণ সরাও' : '⭐ গুরুত্বপূর্ণ করো') + '</button><button onclick="moveCopyCard(\''
           + id + '\',\'' + c.id
           + '\',\'copy\');this.closest(\'details\').open=false">📄 কপি</button><button onclick="moveCopyCard(\''
           + id + '\',\'' + c.id
           + '\',\'move\');this.closest(\'details\').open=false">↗ মুভ</button><button onclick="fDelC(\''
           + id + '\',\'' + c.id
           + '\');this.closest(\'details\').open=false">🗑️ ডিলিট</button></div></details></div></div></div><div class="study-card-answer" id="'
-          + panel + '"><div class="study-answer-text">' + esc(c.bn) + '</div>'
-          + (c.note ? '<div class="study-note">' + esc(c.note) + '</div>' : '') + '</div></div>';
+          + panel + '">' + (expandedPron[c.id] ? (c.note ? '<div class="study-pron">' + esc(c.note) + '</div>' : '<div class="study-pron none">উচ্চারণ দেওয়া নেই</div>') : '')
+          + '<div class="study-answer-text">' + esc(c.bn) + '</div></div></div>';
       }).join('') + (pages > 1 ? '<div class="hint card-pagination card-pagination-bottom"><span>'
         + bn(CARD_PAGE + 1) + ' / ' + bn(pages)
         + '</span><button class="page-arrow" aria-label="আগের পৃষ্ঠা" title="আগের পৃষ্ঠা" '
@@ -11038,6 +11267,9 @@ function fEditC(did, cid) {
     + '<label class="edit-card-label" for="editCardMeaning">অর্থ</label>'
     + '<input class="edit-card-input" id="editCardMeaning" type="text" value="' + esc(c.bn)
     + '" placeholder="বাংলা অর্থ লিখো">'
+    + '<label class="edit-card-label" for="editCardPron">উচ্চারণ (ঐচ্ছিক)</label>'
+    + '<input class="edit-card-input" id="editCardPron" type="text" value="' + esc(c.note || '')
+    + '" placeholder="বাংলা উচ্চারণ লিখো" autocomplete="off">'
     + '<button class="edit-card-confirm" type="submit">কনফার্ম</button>' + '</form></div>';
   document.body.insertAdjacentHTML('beforeend', html);
   var modal = document.getElementById('editCardModal');
@@ -11102,6 +11334,8 @@ function saveEditCard(did, cid) {
   }
   c.it = a;
   c.bn = b;
+  var pi = document.getElementById('editCardPron');
+  if (pi) c.note = pi.value.trim();
   sv();
   closeEditCard();
   fcCards(did);
@@ -11250,6 +11484,12 @@ function fFile(inp) {
   r.onload = function () {
     try {
       var o = ffClean(JSON.parse(r.result)), multi = null;
+      if (o && o.type === 'flash-find-decks') {
+        if (IM === 'replace' && !(Date.now() - (window.__ffImp || 0) < 12e4)) return;
+        window.__ffImp = 0;
+        ffImportDecks(o, IM);
+        return;
+      }
       if (o && o.app === 'flash-find-multi' && o.languages && typeof o.languages === 'object' && !Array.isArray(o.languages)) {
         multi = o;
         o = o.languages[FFL.code()];
@@ -11274,7 +11514,7 @@ function fFile(inp) {
             id: uid(),
             it: c.it.trim(),
             bn: c.bn.trim(),
-            note: typeof c.note === 'string' ? c.note : '',
+            note: typeof c.note === 'string' ? c.note : '', imp: c.imp ? 1 : 0,
             lv: Math.min(6, Math.max(0, parseInt(c.lv, 10) || 0)),
             due: Number(c.due) > 0 ? Number(c.due) : 0,
             rp: Math.max(0, parseInt(c.rp, 10) || 0),
@@ -13308,6 +13548,7 @@ window.rxGoal = function (n) {
     D.settings.theme = t;
     sv();
     theme();
+    window.ffSaveLook();
     mainSettings();
   };
   window.ffCSV = function () {
@@ -13463,13 +13704,13 @@ window.rxGoal = function (n) {
   function build() {
     var a = all(),
       n = len(),
-      d = a.filter(isDue).sort(function (x, y) { return x.due - y.due; }).slice(0, n),
+      d = a.filter(isDue).sort(function (x, y) { return (ffPrioOn('learn') ? ffPrioScore(y) - ffPrioScore(x) : 0) || (x.due - y.due); }).slice(0, n),
       intro = [],
       rest = [],
       early = { };
-    if (d.length < n) shuf(a.filter(function (c) { return !seen(c); })).slice(0, Math.min(5, n - d.length)).forEach(function (c) { d.push(c); });
+    if (d.length < n) ffPrioOrder(a.filter(function (c) { return !seen(c); }), 'learn').slice(0, Math.min(5, n - d.length)).forEach(function (c) { d.push(c); });
     if (d.length < n) {
-      var ex = a.filter(function (c) { return seen(c) && d.indexOf(c) < 0; }).sort(function (x, y) { return x.lv - y.lv; }).slice(0, n - d.length);
+      var ex = a.filter(function (c) { return seen(c) && d.indexOf(c) < 0; }).sort(function (x, y) { return (ffPrioOn('learn') ? ffPrioScore(y) - ffPrioScore(x) : 0) || (x.lv - y.lv); }).slice(0, n - d.length);
       ex.forEach(function (c) { early[c.id] = 1; });
       d = d.concat(ex);
     }
@@ -13479,7 +13720,7 @@ window.rxGoal = function (n) {
         rest.push({ c: c, t: safe('i2b') });
       } else rest.push({ c: c, t: pickT(c), early: !!early[c.id] });
     });
-    return intro.concat(shuf(rest));
+    return intro.concat(ffPrioOrder(rest, 'learn', function (x) { return x.c; }));
   }
   function streakDays() {
     var s = 0, d = new Date();
@@ -14008,6 +14249,8 @@ window.rxGoal = function (n) {
   };
   var _sq = window.saveQuickDeckCard;
   window.saveQuickDeckCard = function () {
+    var qm = document.getElementById('qaMany');
+    if (qm && !qm.hidden) return saveQuickDeckBulk();
     if (PG === 'fc') return _sq();
     var d = deckOf(CURRENT_DECK),
       a = document.getElementById('quickCardIt'),
@@ -14404,7 +14647,7 @@ window.rxGoal = function (n) {
         return;
       }
       keys[k] = 1;
-      if (mode === 'copy') to.cards.push({ id: nid(), it: c.it, bn: c.bn, note: c.note || '', lv: 0, due: 0 });
+      if (mode === 'copy') to.cards.push({ id: nid(), it: c.it, bn: c.bn, note: c.note || '', imp: c.imp ? 1 : 0, lv: 0, due: 0 });
       else {
         to.cards.push(c);
         mv[c.id] = 1;
@@ -16896,7 +17139,7 @@ window.rxGoal = function (n) {
         var cid = typeof c.id === 'string' && ID_OK.test(c.id) && !seenC[c.id] ? c.id : uid();
         seenC[cid] = 1;
         return {
-          id: cid, it: c.it.trim(), bn: c.bn.trim(), note: typeof c.note === 'string' ? c.note : '',
+          id: cid, it: c.it.trim(), bn: c.bn.trim(), note: typeof c.note === 'string' ? c.note : '', imp: c.imp ? 1 : 0,
           lv: Math.min(6, Math.max(0, parseInt(c.lv, 10) || 0)), due: Number(c.due) > 0 ? Number(c.due) : 0,
           rp: Math.max(0, parseInt(c.rp, 10) || 0), lp: Math.max(0, parseInt(c.lp, 10) || 0),
           tags: Array.isArray(c.tags) ? c.tags.filter(function (t) { return typeof t === 'string' && t.trim(); }).map(function (t) { return t.trim().slice(0, 24); }).slice(0, 8) : []
@@ -17018,6 +17261,91 @@ window.rxGoal = function (n) {
   };
   if (typeof PG !== 'undefined' && PG === 'settings') window.mainSettings();
 })();
+</script>
+<script type="text/plain" data-ff data-module="deck-backup">
+/* MODULE 34 — শুধু ডেক ব্যাকআপ (বাটন: সেটিংস → ডেটা, মডিউল 02; ফাইল পড়া: fFile) */
+/* শুধু ডেক: ডাউনলোড ও ইমপোর্ট (শেখার হিসাব ও সেটিংস থাকে না) */
+function fExportDecks() {
+  flushPendingSave();
+  var data = {
+    app: FFL.cur().appId, type: 'flash-find-decks', version: 1, language: FFL.code(),
+    decks: D.decks.map(function (d) {
+      return { id: d.id, name: d.name, cards: d.cards.map(function (c) {
+        return { it: c.it, pronunciation: c.note || '', meaning: c.bn, level: c.lv || 0, id: c.id };
+      }) };
+    })
+  };
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = 'decks_' + FFL.code() + '_' + bkName().replace(/\.json$/, '') + '.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function ffImportDecks(o, mode) {
+  if (o.app && o.app !== FFL.cur().appId) throw new Error('app');
+  if (!Array.isArray(o.decks) || !o.decks.length) throw new Error('empty');
+  var replace = mode === 'replace', added = 0, updated = 0, total = 0;
+  var next = replace ? [] : JSON.parse(JSON.stringify(D.decks));
+  var byId = new Map(), byWord = new Map(), used = new Set(), deckIds = new Set();
+  D.decks.forEach(function (d) { if (replace) d.cards.forEach(index); });
+  next.forEach(function (d) { deckIds.add(d.id); d.cards.forEach(function (c) { index(c, d); }); });
+  function index(c, d) {
+    var item = { c: c, d: replace ? null : d };
+    byId.set(c.id, item);
+    byWord.set(dkey(c.it), item);
+  }
+  function text(v) { return typeof v === 'string' ? v.trim() : ''; }
+  function validId(v) { return /^[a-zA-Z0-9_-]{1,100}$/.test(v || ''); }
+  o.decks.forEach(function (fd) {
+    var name = fd && text(fd.name);
+    if (!name || !Array.isArray(fd.cards)) return;
+    var deck = next.find(function (d) { return d.id === fd.id; })
+      || next.find(function (d) { return d.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase(); });
+    if (!deck) {
+      deck = { id: validId(fd.id) && !deckIds.has(fd.id) ? fd.id : uid(), name: name, cards: [] };
+      deckIds.add(deck.id);
+      next.push(deck);
+    } else deck.name = name;
+    fd.cards.forEach(function (fc) {
+      if (!fc) return;
+      var it = text(fc.it), meaning = text(fc.meaning || fc.bn);
+      var pron = fc.pronunciation !== undefined ? fc.pronunciation : fc.note;
+      if (!it || !meaning) return;
+      var hit = byId.get(fc.id) || byWord.get(dkey(it));
+      if (hit && used.has(hit.c)) return;
+      var card = hit ? (replace ? Object.assign({}, hit.c) : hit.c)
+        : { id: validId(fc.id) && !byId.has(fc.id) ? fc.id : uid(), it: it, bn: meaning, note: '', lv: 0 };
+      var before = [card.it, card.bn, card.note || '', card.lv || 0].join('\n');
+      var lv = parseInt(fc.level, 10);
+      if (lv >= 0) card.lv = Math.min(6, replace || !hit ? lv : Math.max(lv, card.lv || 0));
+      card.it = it;
+      card.bn = meaning;
+      if (typeof pron === 'string') card.note = pron.trim();
+      if (!hit) added++;
+      else if (before !== [card.it, card.bn, card.note || '', card.lv || 0].join('\n')) updated++;
+      if (replace || !hit) deck.cards.push(card);
+      else if (hit.d !== deck && hit.c.id === fc.id) {
+        hit.d.cards.splice(hit.d.cards.indexOf(card), 1);
+        deck.cards.push(card);
+        hit.d = deck;
+        updated++;
+      }
+      var item = hit || { c: card, d: deck };
+      byId.set(card.id, item);
+      byWord.set(dkey(it), item);
+      used.add(item.c);
+      if (!hit) used.add(card);
+      total++;
+    });
+  });
+  if (!total) throw new Error('empty');
+  D.decks = next;
+  FS.decks = (FS.decks || []).filter(function (id) { return next.some(function (d) { return d.id === id; }); });
+  clearActiveAttempt();
+  sv();
+  fcSettings({ ok: 1, t: '✅ ডেক ইমপোর্ট হয়েছে: ' + bn(added) + 'টি নতুন কার্ড, ' + bn(updated) + 'টি আপডেট।' });
+}
 </script>
 <script type="text/plain" data-ff data-module="v27-features">
 /* --------------------------------------------------------------------------
@@ -17998,7 +18326,7 @@ window.rxGoal = function (n) {
     document.head.appendChild(e);
     setMeta(r.c);
   }
-  window.ffApplyAccent = applyAccent;
+  window.ffApplyAccent = function () { applyAccent(); window.ffSaveLook(); };
   function setMeta(c) { var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', c); }
   window.ffRewardsOn = function (L) {
     var got = REW.filter(function (r) { return r.lv === L; });
@@ -18009,9 +18337,10 @@ window.rxGoal = function (n) {
     var r = REW.filter(function (x) { return x.id === id; })[0];
     if (!r || !unlocked(r)) return;
     st().accent = st().accent === id ? '' : id;
+    setTimeout(window.ffSaveLook, 0);
     sv(); applyAccent(); rwPage();
   };
-  window.rwReset = function () { st().accent = ''; sv(); applyAccent(); rwPage(); };
+  window.rwReset = function () { st().accent = ''; sv(); applyAccent(); window.ffSaveLook(); rwPage(); };
   window.rwPage = function () {
     var L = lvNo(), nx = REW.filter(function (r) { return r.lv > L; })[0], cur = st().accent || '';
     app.innerHTML = '<div class="v29"><h3>🎁 পুরস্কার</h3><small>লেভেল ' + bn(L) + ' · XP বুস্ট এখন ' + bn(ffXpMul()) + '×</small>'
@@ -19250,7 +19579,7 @@ window.rxGoal = function (n) {
   function tot(v) { return v ? (v.correct || 0) + (v.wrong || 0) : 0; }
   function cards() { var a = []; D.decks.forEach(function (d) { a = a.concat(d.cards); }); return a; }
   function byId(id) { return cards().filter(function (c) { return c.id === id; })[0]; }
-  function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function shuf(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return typeof ffPrioWeighted === 'function' ? ffPrioWeighted(a) : a; }
   function sheet(h) {
     var o = document.createElement('div'); o.className = 'v44-sh'; o.innerHTML = '<div>' + h + '</div>'; document.body.appendChild(o);
     o.onclick = function (e) { if (e.target === o) o.remove(); }; return o;
@@ -20103,21 +20432,6 @@ window.rxGoal = function (n) {
     return r;
   };
   try { if (PG === 'home' && typeof _savedRoute !== 'undefined' && _savedRoute && _savedRoute.page === 'chat') goPage('chat'); } catch (e) { ffLog(e); }
-  /* ---------- পাঠ ইম্পোর্ট ---------- */
-  window.ffImport = function () {
-    var o = sheet('<h3>📥 পাঠ ইম্পোর্ট</h3><label>ডেকের নাম<textarea id="v45dn" rows="1"></textarea></label><label>প্রতি লাইনে একটি কার্ড: ইতালিয়ান | বাংলা অর্থ | নোট (ঐচ্ছিক)<textarea id="v45tx" rows="8" lang="it" placeholder="ciao | হ্যালো\ngrazie | ধন্যবাদ | সৌজন্য"></textarea></label><div class="hint" id="v45ct"></div><div class="row2"><button type="button" class="btn alt" id="v45x">বাতিল</button><button type="button" class="btn" id="v45s">ডেক বানাও</button></div>');
-    function parse() { return document.getElementById('v45tx').value.split('\n').map(function (l) { return l.split(/\s*[|\t]\s*/); }).filter(function (p) { return p[0] && p[0].trim() && p[1] && p[1].trim(); }); }
-    document.getElementById('v45tx').oninput = function () { document.getElementById('v45ct').textContent = bn(parse().length) + 'টি কার্ড পাওয়া গেছে'; };
-    document.getElementById('v45x').onclick = function () { o.remove(); };
-    document.getElementById('v45s').onclick = function () {
-      var p = parse(), n = document.getElementById('v45dn').value.trim() || 'নতুন পাঠ';
-      if (!p.length) { ffToast('কমপক্ষে একটি সঠিক লাইন লাগবে'); return; }
-      D.decks.push({ id: uid(), name: n, cards: p.map(function (x) { return { id: uid(), it: x[0].trim(), bn: x[1].trim(), note: (x[2] || '').trim(), lv: 0 }; }) });
-      sv(); o.remove(); ffToast('✅ ' + bn(p.length) + 'টি কার্ড যোগ হয়েছে'); try { goPage('home'); } catch (e) { ffLog(e); }
-    };
-  };
-  var fab = document.getElementById('fabMenu');
-  if (fab && !fab.querySelector('.v45-imp')) fab.insertAdjacentHTML('beforeend', '<button type="button" class="v45-imp" onclick="ffImport()"><span class="fab-menu-ico">📥</span><span>পাঠ ইম্পোর্ট</span></button>');
   /* ---------- ধারণ-হার ও রিপোর্ট শেয়ার ---------- */
   function week() {
     var s = XP.S(), a = 0, c = 0, d = new Date(), days = 0;
@@ -20228,15 +20542,14 @@ window.rxGoal = function (n) {
   };
   var ART = '<svg viewBox="0 0 160 110" width="150" aria-hidden="true"><rect x="38" y="22" width="84" height="62" rx="10" fill="var(--line)" transform="rotate(-8 80 53)"/><rect x="38" y="22" width="84" height="62" rx="10" fill="var(--card)" stroke="var(--acc)" stroke-width="3" transform="rotate(5 80 53)"/><path d="M62 48h36M62 60h22" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" transform="rotate(5 80 53)"/><circle cx="122" cy="82" r="16" fill="var(--acc)"/><path d="M122 74v16M114 82h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>';
   function empty(t, p) {
-    return '<div class="v47-empty">' + ART + '<b>' + t + '</b><small>' + p + '</small><div><button type="button" class="btn" onclick="openFabAddCard()">＋ কার্ড যোগ করো</button>'
-      + (window.ffImport ? '<button type="button" class="btn alt" onclick="ffImport()">📥 পাঠ ইম্পোর্ট</button>' : '') + '</div></div>';
+    return '<div class="v47-empty">' + ART + '<b>' + t + '</b><small>' + p + '</small><div><button type="button" class="btn" onclick="openFabAddCard()">＋ কার্ড যোগ করো</button>' + '</div></div>';
   }
   var busy = false;
   function enhance() {
     var ls = app.querySelector('.deck-card-list');
-    if (ls && !ls.querySelector('[id^="card-"]') && !ls.querySelector('.v47-empty')) ls.innerHTML = empty('এই ডেকে এখনো কার্ড নেই', 'প্রথম কার্ড যোগ করে শেখা শুরু করো, অথবা একসাথে অনেক কার্ড ইম্পোর্ট করো।');
+    if (ls && !ls.querySelector('[id^="card-"]') && !ls.querySelector('.v47-empty')) ls.innerHTML = empty('এই ডেকে এখনো কার্ড নেই', 'প্রথম কার্ড যোগ করে শেখা শুরু করো।');
     if (PG === 'fc' && window.FT === 'd' && app.querySelector('.deck-toolbar-decks') && !app.querySelector('.dk2') && !app.querySelector('.v47-empty'))
-      app.querySelector('.deck-toolbar-decks').insertAdjacentHTML('afterend', empty('এখনো কোনো ডেক নেই', 'নতুন ডেক বানাও বা পাঠ ইম্পোর্ট করো।'));
+      app.querySelector('.deck-toolbar-decks').insertAdjacentHTML('afterend', empty('এখনো কোনো ডেক নেই', 'নতুন ডেক বানিয়ে শেখা শুরু করো।'));
   }
   new MutationObserver(function () {
     if (busy) return; busy = true;
